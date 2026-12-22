@@ -1,0 +1,247 @@
+// arena-ui.js — five real screens driven by duel-engine: Arena live duel,
+// Replay from seed, League leaderboard, Version comparison, Developer page.
+import { runDuel } from './duel-engine.js';
+import { BOTS, botById, BOT_INTERFACE_DOC } from './bot-interface.js';
+import { runLeague, compareVersions, LEAGUE_SEEDS } from './league-and-compare.js';
+import { exportDuelLogJson, importDuelLogJson, downloadDuelLog } from './duel-log-export-import.js';
+import { botPortraitSvg } from './bot-portraits.js';
+
+const q = new URLSearchParams(location.search);
+const state = {
+  screen: { 1: 'arena', 2: 'replay', 3: 'league', 4: 'compare' }[q.get('shot')] || 'arena',
+  botA: 'taktik-v1', botB: 'taktik-v2', seed: '53',
+  arenaStep: 18, replayStep: 41, playing: false, timer: null, imported: null, devMsg: '',
+};
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const bidTxt = (b) => (b === null ? 'PASS' : b);
+const duel = () => state.imported || runDuel(botById(state.botA), botById(state.botB), state.seed);
+const botOptions = (sel) => BOTS.map((b) => `<option value="${b.id}" ${b.id === sel ? 'selected' : ''}>${b.name}</option>`).join('');
+const pips = (n, total, cls) => Array.from({ length: total }, (_, i) => `<i class="pip ${i < n ? cls : 'off'}"></i>`).join('');
+const capTank = (cap, cls) => `<div class="tank" title="capacity ${cap}/24">${pips(cap, 24, cls)}</div><b>${cap}/24 cap</b>`;
+
+function header(log) {
+  const tabs = [['arena', '1 ARENA'], ['replay', '2 REPLAY'], ['league', '3 LEAGUE'], ['compare', '4 COMPARE'], ['dev', '5 DEVELOPER']];
+  return `<header>
+    <div class="logo">BOT<span>ARENA</span></div>
+    <div class="tagline">Sealed bids. Lowest valid bid wins.<br>
+    <small>30 orders · size 1–5 · ceiling 8–28 · cost 3/unit · 24 cap/leg · tie → Seat 1</small></div>
+    <div class="seedposter">SEED <b>${esc(log.seed)}</b><br>LOG HASH <b class="hash">${log.shortHash}</b></div>
+    <nav>${tabs.map(([k, t]) => `<button data-screen="${k}" class="${state.screen === k ? 'on' : ''}">${t}</button>`).join('')}</nav>
+  </header>`;
+}
+function warehouseBg() {
+  return `<div class="bg"><div class="shelf s1"></div><div class="shelf s2"></div><div class="lamp l1"></div><div class="lamp l2"></div><div class="floor"></div></div>`;
+}
+function envelope(bid, valid, winner, seat) {
+  return `<div class="envelope ${winner ? 'winner' : ''} ${valid ? '' : 'invalid'}">
+    <div class="envlabel">SEAT ${seat} SEALED BID</div><div class="envbid">${bidTxt(bid)}</div>
+    <div class="envnote">${bid === null ? 'passed' : valid ? (winner ? '★ lowest valid' : 'valid, higher') : 'invalid bid'}</div></div>`;
+}
+function botCard(bot, seat, score, cap, big) {
+  return `<div class="botcard seat${seat}">
+    <div class="seatlabel">SEAT ${seat}${seat === 1 ? ' · tie priority' : ''}</div>
+    ${botPortraitSvg(bot.id, big ? 108 : 84)}
+    <div class="botname" style="color:${bot.color}">${bot.name}</div>
+    <div class="tactic">${bot.tactic}</div>
+    <div class="chips">${bot.chips.map((c) => `<span>${c}</span>`).join('')}</div>
+    <div class="scoreposter">${score}<small> pts</small></div>
+    ${capTank(cap, seat === 1 ? 'cyan' : 'amber')}
+  </div>`;
+}
+function trajectory(log, upto) {
+  const pts = (seat) => log.legs[0].entries.slice(0, upto).map((e, i) => `${(i / 29) * 100},${34 - Math.min(32, e.scoreAfter[seat] * 0.8)}`).join(' ');
+  return `<svg class="traj" viewBox="0 0 100 36" preserveAspectRatio="none">
+    <polyline points="${pts(0)}" fill="none" stroke="#22d3ee" stroke-width="1.6"/>
+    <polyline points="${pts(1)}" fill="none" stroke="#f59e0b" stroke-width="1.6"/></svg>`;
+}
+function orderStrip(entries, current) {
+  return `<div class="strip">${entries.map((e, i) => `<div class="cell ${e.winnerSeat === 1 ? 'w1' : e.winnerSeat === 2 ? 'w2' : 'wn'} ${i === current ? 'cur' : ''} ${i > current ? 'future' : ''}" title="order ${i + 1}">
+    <b>${i + 1}</b><span>${i <= current ? (e.winnerSeat ? '+' + e.profit : '—') : '·'}</span></div>`).join('')}</div>`;
+}
+function feedRows(entries, upto) {
+  return entries.slice(Math.max(0, upto - 4), upto + 1).reverse().map((e) =>
+    `<div class="feedrow"><b>#${e.index + 1}</b> size ${e.size} ceil ${e.ceiling} · bids ${bidTxt(e.bid1)} vs ${bidTxt(e.bid2)} →
+     <span class="${e.winnerSeat ? 'win' : 'none'}">${e.winnerSeat ? `Seat ${e.winnerSeat} +${e.profit}` : 'nobody'}</span>
+     <span class="dim">score ${e.scoreAfter[0]}–${e.scoreAfter[1]}</span></div>`).join('');
+}
+
+function arenaScreen(log) {
+  const leg = log.legs[0], cur = Math.min(state.arenaStep, 30) - 1, e = leg.entries[cur];
+  const A = botById(log.botAId), B = botById(log.botBId);
+  return `<section class="arena">${warehouseBg()}
+   <div class="controls panel">
+     <label>Bot A <select id="botA">${botOptions(state.botA)}</select></label>
+     <label>Bot B <select id="botB">${botOptions(state.botB)}</select></label>
+     <label>Seed <input id="seed" value="${esc(state.seed)}" size="6"></label>
+     <button id="play">${state.playing ? '❚❚ Pause' : '▶ Play'}</button>
+     <button id="back">◀ Step</button><button id="fwd">Step ▶</button>
+     <span class="leglabel">LEG 1 · ORDER <b>${cur + 1}/30</b> · leg 2 swaps seats, cap resets to 24</span>
+   </div>
+   <div class="stage">
+     ${botCard(A, 1, e.scoreAfter[0], e.capAfter[0], true)}
+     <div class="center">
+       <div class="crate"><div class="crate-top">DELIVERY ORDER #${e.index + 1}</div>
+         <div class="sizepips">${pips(e.size, 5, 'gold')}</div>
+         <div class="craterow"><span>SIZE <b>${e.size}</b></span><span class="ceiling">CEILING <b>${e.ceiling}</b></span><span>COST 3×${e.size}=<b>${e.cost}</b></span></div>
+         <div class="validrule">valid bid: ${e.cost} &lt; bid ≤ ${e.ceiling} + enough capacity</div>
+       </div>
+       <div class="envelopes">${envelope(e.bid1, e.valid1, e.winnerSeat === 1, 1)}<div class="vs">VS</div>${envelope(e.bid2, e.valid2, e.winnerSeat === 2, 2)}</div>
+       <div class="verdict">${e.winnerSeat
+         ? `Seat ${e.winnerSeat} wins ${e.winnerSeat === 1 ? e.bid1 : e.bid2} ${e.bid1 === e.bid2 ? '= tie, Seat 1 priority' : '< ' + (e.winnerSeat === 1 ? e.bid2 : e.bid1)} · earns ${e.winnerSeat === 1 ? e.bid1 : e.bid2} − ${e.cost} = <b>+${e.profit}</b>`
+         : 'No valid bid — order goes to nobody · +0'}</div>
+     </div>
+     ${botCard(B, 2, e.scoreAfter[1], e.capAfter[1], true)}
+   </div>
+   <div class="bottomgrid">
+     <div class="panel"><div class="ptitle">SCORE TRAJECTORY · leg 1</div>${trajectory(log, cur + 1)}
+       <div class="dim">cyan Seat 1 ${A.name} ${e.scoreAfter[0]} · amber Seat 2 ${B.name} ${e.scoreAfter[1]} · full duel ${log.totalA}–${log.totalB}</div></div>
+     <div class="panel feed"><div class="ptitle">ORDER FEED</div>${feedRows(leg.entries, cur)}</div>
+   </div>
+   ${orderStrip(leg.entries, cur)}
+  </section>`;
+}
+
+function replayScreen(log) {
+  const flat = [...log.legs[0].entries, ...log.legs[1].entries];
+  const cur = Math.max(0, Math.min(59, state.replayStep)), e = flat[cur];
+  const seatBot = e.leg === 1 ? [log.botAId, log.botBId] : [log.botBId, log.botAId];
+  const before = cur % 30 === 0 ? { scoreAfter: [0, 0], capAfter: [24, 24] } : flat[cur - 1];
+  const cells = (legEntries, offset) => legEntries.map((x, i) =>
+    `<button class="rcell ${x.winnerSeat === 1 ? 'w1' : x.winnerSeat === 2 ? 'w2' : 'wn'} ${offset + i === cur ? 'cur' : ''}" data-replay="${offset + i}">
+     <b>${i + 1}</b><span>${bidTxt(x.bid1)}·${bidTxt(x.bid2)}</span><em>${x.winnerSeat ? '+' + x.profit : '—'}</em></button>`).join('');
+  return `<section class="replay">
+   <div class="replayhead panel">
+     <div class="bigseed">SEED <b>${esc(log.seed)}</b> &nbsp; HASH <b class="hash">${log.shortHash}</b></div>
+     <div class="dim">same seed + same bots = same log, every time · ${botById(log.botAId).name} vs ${botById(log.botBId).name}</div>
+     <div class="controls"><button id="rback">◀ Step</button><b>LEG ${e.leg} · ORDER ${e.index + 1}/30</b><button id="rfwd">Step ▶</button>
+     <label>Seed <input id="seed" value="${esc(state.seed)}" size="6"></label><button id="reopen">Reopen duel</button></div>
+   </div>
+   <div class="replaygrid">
+     <div class="panel"><div class="ptitle">LEG 1 — ${botById(log.botAId).name} Seat 1 · ${botById(log.botBId).name} Seat 2 · leg score ${log.legs[0].legScore[0]}–${log.legs[0].legScore[1]}</div>
+       <div class="rcells">${cells(log.legs[0].entries, 0)}</div>
+       <div class="ptitle">LEG 2 — seats swapped, capacity reset 24 · leg score ${log.legs[1].legScore[0]}–${log.legs[1].legScore[1]}</div>
+       <div class="rcells">${cells(log.legs[1].entries, 30)}</div>
+       <div class="dim">60 order cells pictured · cyan = Seat 1 won · amber = Seat 2 won · grey = nobody · cell = bids + profit</div>
+     </div>
+     <div class="panel why">
+       <div class="ptitle">ORDER ${e.index + 1} · LEG ${e.leg} — WHY?</div>
+       <div class="whybots">
+         <div>${botPortraitSvg(seatBot[0], 76)}<b>${botById(seatBot[0]).name}</b><span>Seat 1 bid <b class="cyan">${bidTxt(e.bid1)}</b></span></div>
+         <div class="crate small"><span>SIZE <b>${e.size}</b></span><span class="ceiling">CEIL <b>${e.ceiling}</b></span><span>COST <b>${e.cost}</b></span></div>
+         <div>${botPortraitSvg(seatBot[1], 76)}<b>${botById(seatBot[1]).name}</b><span>Seat 2 bid <b class="amber">${bidTxt(e.bid2)}</b></span></div>
+       </div>
+       <div class="verdict">${esc(e.why)}</div>
+       <table class="ledger"><tr><th></th><th>Seat 1</th><th>Seat 2</th></tr>
+       <tr><td>score</td><td>${before.scoreAfter[0]} → <b>${e.scoreAfter[0]}</b></td><td>${before.scoreAfter[1]} → <b>${e.scoreAfter[1]}</b></td></tr>
+       <tr><td>capacity</td><td>${before.capAfter[0]} → <b>${e.capAfter[0]}</b></td><td>${before.capAfter[1]} → <b>${e.capAfter[1]}</b></td></tr></table>
+       <div class="dueltotal">DUEL TOTAL ${botById(log.botAId).name} <b>${log.totalA}</b> — <b>${log.totalB}</b> ${botById(log.botBId).name}
+       <span class="win">${log.result === 'draw' ? 'DRAW' : botById(log.result === 'A' ? log.botAId : log.botBId).name + ' WINS'}</span></div>
+       <div class="dim">leg1 ${log.legs[0].legScore[0]}–${log.legs[0].legScore[1]} + leg2 (swapped) ${log.legs[1].legScore[1]}–${log.legs[1].legScore[0]} = ${log.totalA}–${log.totalB}</div>
+     </div>
+   </div></section>`;
+}
+
+function leagueScreen() {
+  const { rows, matrix, seeds } = runLeague();
+  const champ = rows[0];
+  return `<section class="league">
+   <div class="champ panel">${botPortraitSvg(champ.id, 92)}<div><div class="ptitle">LEAGUE CHAMPION</div>
+     <div class="champname" style="color:${botById(champ.id).color}">${champ.name}</div>
+     <div>${champ.w}W ${champ.d}D ${champ.l}L · <b>${champ.pts} pts</b> · avg score ${champ.avg.toFixed(1)}</div></div>
+     <div class="dim right">round-robin: every pair, both seat orders<br>seeds ${seeds.join(', ')} · ${rows[0].duels} duels per bot<br>points: win 3 · draw 1 · loss 0</div></div>
+   <div class="leaguegrid">
+   <table class="leaguetable panel"><tr><th>#</th><th>BOT</th><th>W</th><th>D</th><th>L</th><th>PTS</th><th>AVG SCORE</th></tr>
+   ${rows.map((r, i) => `<tr class="${i === 0 ? 'first' : ''}"><td>${i + 1}</td>
+     <td class="botcell">${botPortraitSvg(r.id, 44)}<span><b style="color:${botById(r.id).color}">${r.name}</b><small>${botById(r.id).chips.join(' · ')}</small></span></td>
+     <td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td class="pts">${r.pts}</td><td>${r.avg.toFixed(1)}</td></tr>`).join('')}
+   </table>
+   <div class="panel"><div class="ptitle">HEAD-TO-HEAD · duel wins (draw = ½) vs →</div>
+   <table class="matrix"><tr><th></th>${BOTS.map((b) => `<th title="${b.name}">${b.name.slice(0, 4)}</th>`).join('')}</tr>
+   ${BOTS.map((a) => `<tr><th style="color:${a.color}">${a.name}</th>${BOTS.map((b) => a.id === b.id
+     ? '<td class="self">·</td>' : `<td class="${(matrix[a.id + '>' + b.id] || 0) >= LEAGUE_SEEDS.length ? 'win' : ''}">${(matrix[a.id + '>' + b.id] || 0).toFixed(1).replace('.0', '')}</td>`).join('')}</tr>`).join('')}
+   </table><div class="dim">each pair: ${LEAGUE_SEEDS.length} seeds × 2 seat orders = ${LEAGUE_SEEDS.length * 2} duels · W+D+L = ${rows[0].duels} per bot ✓</div></div>
+   </div></section>`;
+}
+
+function devStrip(log) {
+  return `<div class="devstrip panel"><div class="ptitle">5 · DEVELOPER — BOT INTERFACE + DUEL LOG JSON</div>
+   <pre>${esc(BOT_INTERFACE_DOC)}</pre>
+   <div class="devbtns"><button id="export">⬇ Export JSON log</button>
+   <label class="filebtn">⬆ Import JSON log<input id="import" type="file" accept=".json" hidden></label>
+   <span class="dim">hash verify on import: <b class="hash">${log.shortHash}</b> ✓ ${esc(state.devMsg)}</span></div></div>`;
+}
+function compareScreen(log) {
+  const c = compareVersions('taktik-v1', 'taktik-v2', ['sprint', 'marge', 'geizhals']);
+  const top = c.changedOrders.slice(0, 8);
+  return `<section class="compare">
+   <div class="comparehead panel">
+     <div class="vsbots">${botPortraitSvg('taktik-v1', 84)}<div><b class="cyan">Taktik v1</b><small>fixed markup cost+4</small><div class="scoreposter">${c.xScore}</div></div>
+     <div class="diffposter">v2 − v1<br><b class="${c.diff >= 0 ? 'win' : 'lose'}">${c.diff >= 0 ? '+' : ''}${c.diff} pts</b><small>${c.yPts} vs ${c.xPts} league pts</small></div>
+     <div><b class="amber">Taktik v2</b><small>adaptive + endgame dump</small><div class="scoreposter">${c.yScore}</div></div>${botPortraitSvg('taktik-v2', 84)}</div>
+     <div class="dim">same 3 opponents · same seeds ${c.seeds.join(', ')} · both seat orders · ${c.changedOrders.length} orders changed result</div>
+   </div>
+   <div class="comparegrid">
+    <table class="leaguetable panel"><tr><th>OPPONENT</th><th>v1 W-D-L</th><th>v1 SCORE</th><th>v2 W-D-L</th><th>v2 SCORE</th><th>DIFF</th></tr>
+    ${c.perOpponent.map((r) => `<tr><td class="botcell">${botPortraitSvg(r.oppId, 40)}<b>${r.oppName}</b></td>
+      <td>${r.xW}-${r.xD}-${r.xL}</td><td>${r.xScore}</td><td>${r.yW}-${r.yD}-${r.yL}</td><td>${r.yScore}</td>
+      <td class="pts ${r.diff >= 0 ? 'win' : 'lose'}">${r.diff >= 0 ? '+' : ''}${r.diff}</td></tr>`).join('')}
+    <tr class="first"><td>TOTAL</td><td></td><td>${c.xScore}</td><td></td><td>${c.yScore}</td><td class="pts win">+${c.diff}</td></tr></table>
+    <div class="panel"><div class="ptitle">ORDERS WHERE THE RESULT CHANGED (biggest first)</div>
+    ${top.map((o) => `<div class="feedrow"><b>${o.oppName}</b> seed ${o.seed} leg${o.leg} #${o.index + 1} size${o.size} ceil${o.ceiling} ·
+      bid ${bidTxt(o.bidX)} → <b>${bidTxt(o.bidY)}</b> · profit ${o.profitX} → <b>${o.profitY}</b>
+      <span class="${o.delta >= 0 ? 'win' : 'lose'}">${o.delta >= 0 ? '+' : ''}${o.delta}</span></div>`).join('')}
+    </div>
+   </div>
+   ${devStrip(log)}
+  </section>`;
+}
+function devScreen(log) {
+  return `<section class="dev"><div class="panel"><div class="ptitle">DEVELOPER — WRITE A BOT</div>
+   <p>A bot is a pure JavaScript function. It sees only the visible state and returns an integer bid, or <code>null</code> to pass.
+   Valid iff <code>cost &lt; bid ≤ ceiling</code> and capacity suffices. Lowest valid bid wins; equal bids → Seat 1.</p>
+   <pre class="bigpre">${esc(BOT_INTERFACE_DOC)}</pre>
+   <p>Add it to <code>BOTS</code> in <code>src/bot-interface.js</code> with a unique id — Arena, Replay, League and Compare pick it up automatically. Keep it deterministic: use <code>visibleState.rng</code>, never <code>Math.random</code>.</p></div>
+   <div class="panel"><div class="ptitle">DUEL LOG — EXPORT / IMPORT JSON</div>
+   <div class="devbtns"><button id="export">⬇ Export JSON log</button>
+   <label class="filebtn">⬆ Import JSON log<input id="import" type="file" accept=".json" hidden></label>
+   <span class="dim">${esc(state.devMsg)}</span></div>
+   <textarea id="logjson" rows="12">${esc(exportDuelLogJson(log).slice(0, 2400))}…</textarea>
+   <div class="dim">import recomputes the log hash and re-checks every duel rule before accepting · seed ${esc(log.seed)} · hash <b class="hash">${log.shortHash}</b></div></div>
+  </section>`;
+}
+
+function render() {
+  const log = duel();
+  const screens = { arena: arenaScreen, replay: replayScreen, league: leagueScreen, compare: compareScreen, dev: devScreen };
+  $('#app').innerHTML = header(log) + screens[state.screen](log);
+  document.querySelectorAll('[data-screen]').forEach((b) => b.onclick = () => { state.screen = b.dataset.screen; stopPlay(); render(); });
+  const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+  on('#fwd', () => { state.arenaStep = Math.min(30, state.arenaStep + 1); render(); });
+  on('#back', () => { state.arenaStep = Math.max(1, state.arenaStep - 1); render(); });
+  on('#play', () => { state.playing ? stopPlay() : startPlay(); render(); });
+  on('#rfwd', () => { state.replayStep = Math.min(59, state.replayStep + 1); render(); });
+  on('#rback', () => { state.replayStep = Math.max(0, state.replayStep - 1); render(); });
+  on('#reopen', () => { state.seed = $('#seed').value || '53'; state.imported = null; render(); });
+  on('#export', () => downloadDuelLog(duel()));
+  document.querySelectorAll('[data-replay]').forEach((b) => b.onclick = () => { state.replayStep = +b.dataset.replay; render(); });
+  const sel = (id, key) => { const el = $(id); if (el) el.onchange = () => { state[key] = el.value; state.imported = null; render(); }; };
+  sel('#botA', 'botA'); sel('#botB', 'botB');
+  const seedEl = $('#seed');
+  if (seedEl && state.screen === 'arena') seedEl.onchange = () => { state.seed = seedEl.value || '53'; state.imported = null; render(); };
+  const imp = $('#import');
+  if (imp) imp.onchange = async () => {
+    try { state.imported = importDuelLogJson(await imp.files[0].text()); state.devMsg = 'imported ✓ hash verified'; state.screen = 'replay'; }
+    catch (err) { state.devMsg = 'import refused: ' + err.message; }
+    render();
+  };
+}
+function startPlay() {
+  state.playing = true;
+  state.timer = setInterval(() => {
+    if (state.arenaStep >= 30) { stopPlay(); } else state.arenaStep++;
+    render();
+  }, 900);
+}
+function stopPlay() { state.playing = false; if (state.timer) clearInterval(state.timer); }
+render();
