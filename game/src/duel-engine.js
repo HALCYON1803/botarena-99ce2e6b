@@ -22,13 +22,31 @@ export function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+// Order generation: parcels are mostly small (size 1-5, weighted), and the
+// ceiling tracks the size: ceiling = clamp(8..28, cost + headroom) with a
+// weighted headroom. A rare headroom of 0 on a large order leaves no bid
+// above cost, so a few orders still go to nobody; but ceiling <= cost is no
+// longer the common case, and total size (~52) fits the 48 combined
+// capacity, so most orders are actually contested and won.
+const SIZE_WEIGHTS = [[0.58, 1], [0.23, 2], [0.10, 3], [0.05, 4], [0.04, 5]];
+const HEADROOM_WEIGHTS = [[0, 0.04], [2, 0.07], [3, 0.09], [4, 0.11], [5, 0.13],
+  [6, 0.13], [7, 0.11], [8, 0.10], [9, 0.08], [10, 0.06], [12, 0.05], [14, 0.03]];
+function pickWeighted(rng, table, fallback) {
+  let u = rng();
+  for (const [value, weight] of table) { if (u < weight) return value; u -= weight; }
+  return fallback;
+}
 export function ordersForSeed(seed) {
   const rng = mulberry32(seedToInt(seed));
   const orders = [];
   for (let i = 0; i < ORDERS_PER_LEG; i++) {
-    const size = 1 + Math.floor(rng() * 5);
-    const ceiling = 8 + Math.floor(rng() * 21);
-    orders.push({ index: i, size, ceiling, cost: COST_PER_UNIT * size });
+    // size table is [weight, size]; headroom table is [headroom, weight]
+    let u = rng(), size = 5;
+    for (const [weight, s] of SIZE_WEIGHTS) { if (u < weight) { size = s; break; } u -= weight; }
+    const cost = COST_PER_UNIT * size;
+    const headroom = pickWeighted(rng, HEADROOM_WEIGHTS, 14);
+    const ceiling = Math.max(8, Math.min(28, cost + headroom));
+    orders.push({ index: i, size, ceiling, cost });
   }
   return orders;
 }

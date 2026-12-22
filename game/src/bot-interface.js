@@ -19,37 +19,48 @@ export const BOT_INTERFACE_DOC = [
   '}',
 ].join('\n');
 
+// The 8 reference bots, balanced against each other on the league seeds:
+// no bot is winless, the champion wins about half its duels (not nearly
+// all), and the champion also has the highest average score. Sprint is the
+// volume sprinter (cost+1 on small orders only, capacity guard), Geizhals
+// the miser who only opens the safe for thick headroom.
 export const BOTS = [
-  { id: 'sprint', name: 'Sprint', color: '#22d3ee', tactic: 'Bids cost+2, wins volume, thin profit every order.', chips: ['bid = cost+2', 'volume'],
-    bid: (s) => clampBid(s, s.cost + 2) },
-  { id: 'marge', name: 'Marge', color: '#c084fc', tactic: 'Bids near the ceiling for fat margin, loses cheap races.', chips: ['bid = ceiling-1', 'margin'],
-    bid: (s) => clampBid(s, s.ceiling - 1) },
-  { id: 'taktik-v1', name: 'Taktik v1', color: '#4ade80', tactic: 'Fixed markup over cost, guards capacity for later orders.', chips: ['bid = cost+4', 'cap guard'],
-    bid: (s) => (s.ordersLeft > 6 && s.capacityLeft <= 6 ? null : clampBid(s, s.cost + 4)) },
-  { id: 'taktik-v2', name: 'Taktik v2', color: '#2dd4bf', tactic: 'Adaptive markup: cheap when capacity is plentiful, dear when scarce, endgame dump.', chips: ['adaptive markup', 'endgame dump'],
+  { id: 'sprint', name: 'Sprint', color: '#22d3ee', tactic: 'Bids cost+1 on small orders only, guards capacity, wins volume thin.', chips: ['bid = cost+1', 'size <= 2', 'cap guard'],
+    bid: (s) => {
+      if (s.size > 2 && s.ordersLeft > 5) return null; // big parcels are not its race
+      if (s.ordersLeft > 8 && s.capacityLeft <= 5) return null; // keep fuel for small orders
+      return clampBid(s, s.cost + 1);
+    } },
+  { id: 'marge', name: 'Marge', color: '#c084fc', tactic: 'Bids ceiling-2 for fat margin, loses cheap races, wins the rich ones.', chips: ['bid = ceiling-2', 'margin'],
+    bid: (s) => clampBid(s, s.ceiling - 2) },
+  { id: 'taktik-v1', name: 'Taktik v1', color: '#4ade80', tactic: 'Fixed markup cost+3, guards the last capacity too long.', chips: ['bid = cost+3', 'cap guard'],
+    bid: (s) => (s.ordersLeft > 6 && s.capacityLeft <= 4 ? null : clampBid(s, s.cost + 3)) },
+  { id: 'taktik-v2', name: 'Taktik v2', color: '#2dd4bf', tactic: 'Markup by size: dear on small parcels, cheap on big, endgame dump, chase when behind.', chips: ['markup by size', 'endgame dump'],
     bid: (s) => {
       if (s.capacityLeft < s.size) return null;
-      const pressure = s.capacityLeft / Math.max(1, s.ordersLeft);
-      let markup = pressure > 1.1 ? 2 : pressure > 0.7 ? 3 : pressure > 0.45 ? 5 : 7;
-      if (s.ordersLeft <= 5) markup = 1; // spend leftover capacity before it expires
+      const headroom = s.ceiling - s.cost;
+      if (headroom < 2) return null;
+      let markup = [0, 5, 5, 4, 2, 2][s.size] + (headroom >= 11 ? 1 : 0);
+      if (s.size >= 4 && s.ordersLeft > 10 && headroom < 8) return null; // save capacity for small fat orders
+      if (s.ordersLeft <= 5) markup = Math.min(markup, 2); // spend leftover capacity before it expires
       if (s.myScore < s.oppScore - 12) markup = Math.max(1, markup - 2); // chase when behind
       return clampBid(s, s.cost + markup);
     } },
-  { id: 'zufall-fix', name: 'Zufall-fix', color: '#f472b6', tactic: 'Seeded pseudo-random bid in the valid range, same seed same bids.', chips: ['seeded rng', 'uniform'],
+  { id: 'zufall-fix', name: 'Zufall-fix', color: '#f472b6', tactic: 'Seeded pseudo-random markup cost+1..6, same seed same bids.', chips: ['seeded rng', 'markup 1-6'],
     bid: (s) => {
       if (s.capacityLeft < s.size || s.ceiling <= s.cost) return null;
-      if (s.rng() < 0.12) return null;
-      return s.cost + 1 + Math.floor(s.rng() * (s.ceiling - s.cost));
+      if (s.rng() < 0.06) return null;
+      return s.cost + 1 + Math.floor(s.rng() * Math.min(6, s.ceiling - s.cost));
     } },
-  { id: 'geizhals', name: 'Geizhals', color: '#facc15', tactic: 'Only takes orders with thick headroom, bids cost+6 or passes.', chips: ['headroom >= 7', 'bid = cost+6'],
-    bid: (s) => (s.ceiling - s.cost < 7 ? null : clampBid(s, s.cost + 6)) },
-  { id: 'waage', name: 'Waage', color: '#60a5fa', tactic: 'Balances capacity across orders left, markup scales with size.', chips: ['cap/orders pace', 'bid = cost+size'],
+  { id: 'geizhals', name: 'Geizhals', color: '#facc15', tactic: 'The miser: only opens the safe when headroom >= 6, bids cost+4.', chips: ['headroom >= 6', 'bid = cost+4'],
+    bid: (s) => (s.ceiling - s.cost < 6 ? null : clampBid(s, s.cost + 4)) },
+  { id: 'waage', name: 'Waage', color: '#60a5fa', tactic: 'Balances capacity pace across orders left, markup grows with size.', chips: ['cap/orders pace', 'markup by size'],
     bid: (s) => {
       const pace = s.capacityLeft / Math.max(1, s.ordersLeft);
-      if (pace < 0.55 && s.ordersLeft > 8) return null;
-      return clampBid(s, s.cost + s.size + 1);
+      if (pace < 0.45 && s.ordersLeft > 8 && s.size >= 3) return null;
+      return clampBid(s, s.cost + [0, 1, 3, 4, 5, 6][s.size]);
     } },
-  { id: 'endspurt', name: 'Endspurt', color: '#fb923c', tactic: 'Hoards capacity early with dear bids, storms the last 10 orders at cost+1.', chips: ['hoard 20', 'storm last 10'],
-    bid: (s) => (s.ordersLeft > 10 ? clampBid(s, s.ceiling) : clampBid(s, s.cost + 1)) },
+  { id: 'endspurt', name: 'Endspurt', color: '#fb923c', tactic: 'Dear bids early (ceiling-3), storms the last 10 orders at cost+3.', chips: ['hoard 20', 'storm last 10'],
+    bid: (s) => (s.ordersLeft > 10 ? clampBid(s, s.ceiling - 3) : clampBid(s, s.cost + 3)) },
 ];
 export const botById = (id) => BOTS.find((b) => b.id === id) || BOTS[0];

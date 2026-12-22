@@ -6,7 +6,10 @@
 
 **Sealed bids. Lowest valid bid wins the delivery.**
 
-Two bot strategies duel over 30 delivery orders (size 1–5, ceiling 8–28).
+Two bot strategies duel over 30 delivery orders (size 1–5, mostly small
+parcels; ceiling 8–28 tracking the size, ceiling = clamp(8–28, cost +
+weighted headroom), so most orders are contested and only a few go to
+nobody).
 Each bot has 24 capacity per leg and submits one hidden integer bid or passes.
 A bid is valid only above cost (3/unit), at or below the ceiling, with enough
 capacity. The lowest valid bid wins (equal bids: Seat 1 priority, shown in the
@@ -45,8 +48,16 @@ function myBot(visibleState) {
 }
 ```
 
-Built-in bots: Sprint, Marge, Taktik v1, Taktik v2, Zufall-fix, Geizhals,
-Waage, Endspurt — all deterministic (seeded `rng`, never `Math.random`).
+Built-in bots: Sprint (cost+1 on small orders, capacity guard), Marge
+(ceiling−2 margin), Taktik v1 (fixed cost+3, cap guard), Taktik v2 (markup
+by size + endgame dump), Zufall-fix (seeded markup 1–6), Geizhals (the
+piggy-safe miser, only headroom ≥ 6 at cost+4), Waage (capacity pace,
+markup by size), Endspurt (hoard, then storm the last 10) — all
+deterministic (seeded `rng`, never `Math.random`). They are balanced
+against each other: on the league seeds every bot wins duels, the champion
+(Taktik v2, 51W-2D-17L) also has the highest average score (85.7), and
+Taktik v2 outscores v1 against Sprint (+20), Marge (+75) and Geizhals
+(+98) on the compare seeds.
 
 ## Add a bot
 
@@ -61,8 +72,10 @@ in `game/src/bot-portraits.js`.
 node tests/engine.test.mjs
 ```
 
-Checks determinism, rule invariants over 240 seeds, league sums, compare
-consistency and the export/import hash roundtrip.
+Checks determinism, rule invariants over 240 seeds, nobody rate < 15%,
+league balance (no winless bot, champion ≤ 60 wins with the highest average
+score), compare consistency (v2 ahead of v1 vs all 3 opponents) and the
+export/import hash roundtrip.
 
 ## Layout
 

@@ -1,59 +1,97 @@
-// bot-portraits.js — hand-drawn SVG robot portrait per bot: distinct
-// silhouette, colour, eyes and accessory, recognisable at 64px and large.
+// bot-portraits.js — hand-drawn full-body SVG robot per bot: head, torso,
+// one arm raised holding the sealed envelope, legs or wheels, distinct
+// silhouette, colour, eyes and accessory. Geizhals is a piggy-safe robot.
 const P = {
-  'sprint':    { body: '#0e7490', trim: '#22d3ee', shape: 'slim',  acc: 'cap',    eye: 'dash',  mouth: 'grin' },
-  'marge':     { body: '#7e22ce', trim: '#facc15', shape: 'round', acc: 'bow',    eye: 'round', mouth: 'smile' },
-  'taktik-v1': { body: '#166534', trim: '#4ade80', shape: 'box',   acc: 'flag',   eye: 'square',mouth: 'flat' },
-  'taktik-v2': { body: '#0f766e', trim: '#2dd4bf', shape: 'box',   acc: 'radar',  eye: 'scan',  mouth: 'flat' },
-  'zufall-fix':{ body: '#be185d', trim: '#f9a8d4', shape: 'hex',   acc: 'dice',   eye: 'spiral',mouth: 'o' },
-  'geizhals':  { body: '#a16207', trim: '#fde047', shape: 'slim',  acc: 'cone',   eye: 'narrow',mouth: 'smirk' },
-  'waage':     { body: '#1d4ed8', trim: '#93c5fd', shape: 'round', acc: 'scale',  eye: 'round', mouth: 'flat' },
-  'endspurt':  { body: '#c2410c', trim: '#fdba74', shape: 'box',   acc: 'rocket', eye: 'flame', mouth: 'grin' },
+  'sprint':    { body: '#0e7490', dark: '#155e75', trim: '#22d3ee', shape: 'slim',  acc: 'cap',    eye: 'dash',  mouth: 'grin',  feet: 'wheels' },
+  'marge':     { body: '#7e22ce', dark: '#581c87', trim: '#facc15', shape: 'round', acc: 'bow',    eye: 'round', mouth: 'smile', feet: 'heels' },
+  'taktik-v1': { body: '#166534', dark: '#14532d', trim: '#4ade80', shape: 'box',   acc: 'flag',   eye: 'square',mouth: 'flat',  feet: 'boots' },
+  'taktik-v2': { body: '#0f766e', dark: '#134e4a', trim: '#2dd4bf', shape: 'box',   acc: 'radar',  eye: 'scan',  mouth: 'flat',  feet: 'boots' },
+  'zufall-fix':{ body: '#be185d', dark: '#831843', trim: '#f9a8d4', shape: 'hex',   acc: 'dice',   eye: 'spiral',mouth: 'o',     feet: 'wheels' },
+  'geizhals':  { body: '#a16207', dark: '#713f12', trim: '#fde047', shape: 'safe',  acc: 'coin',   eye: 'narrow',mouth: 'smirk', feet: 'boots' },
+  'waage':     { body: '#1d4ed8', dark: '#1e3a8a', trim: '#93c5fd', shape: 'round', acc: 'scale',  eye: 'round', mouth: 'flat',  feet: 'boots' },
+  'endspurt':  { body: '#c2410c', dark: '#7c2d12', trim: '#fdba74', shape: 'box',   acc: 'rocket', eye: 'flame', mouth: 'grin',  feet: 'wheels' },
 };
-function bodyPath(shape) {
-  if (shape === 'round') return '<ellipse cx="60" cy="78" rx="42" ry="40"/>';
-  if (shape === 'hex') return '<polygon points="60,34 100,56 100,100 60,122 20,100 20,56"/>';
-  if (shape === 'slim') return '<rect x="34" y="36" width="52" height="84" rx="16"/>';
-  return '<rect x="24" y="38" width="72" height="80" rx="12"/>';
+function headPath(shape) {
+  if (shape === 'round') return '<ellipse cx="60" cy="52" rx="34" ry="30"/>';
+  if (shape === 'hex') return '<polygon points="60,20 92,38 92,70 60,86 28,70 28,38"/>';
+  if (shape === 'slim') return '<rect x="34" y="22" width="52" height="58" rx="15"/>';
+  return '<rect x="27" y="24" width="66" height="56" rx="11"/>';
 }
 function eyes(kind, trim) {
-  const e = (cx, inner) => `<circle cx="${cx}" cy="72" r="11" fill="#0b1626" stroke="${trim}" stroke-width="3"/>${inner(cx)}`;
-  if (kind === 'dash') return e(44, (c) => `<rect x="${c - 6}" y="69" width="12" height="5" rx="2" fill="#fff"/>`) + e(76, (c) => `<rect x="${c - 6}" y="69" width="12" height="5" rx="2" fill="#fff"/>`);
-  if (kind === 'square') return `<rect x="34" y="62" width="18" height="18" fill="#0b1626" stroke="${trim}" stroke-width="3"/><rect x="68" y="62" width="18" height="18" fill="#0b1626" stroke="${trim}" stroke-width="3"/><circle cx="43" cy="71" r="4" fill="#fff"/><circle cx="77" cy="71" r="4" fill="#fff"/>`;
-  if (kind === 'scan') return e(44, (c) => `<circle cx="${c + 3}" cy="72" r="4" fill="#fff"/>`) + e(76, (c) => `<circle cx="${c + 3}" cy="72" r="4" fill="#fff"/><circle cx="76" cy="72" r="16" fill="none" stroke="${trim}" stroke-width="2" stroke-dasharray="4 4"/>`);
-  if (kind === 'spiral') return e(44, (c) => `<circle cx="${c}" cy="72" r="6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="${c}" cy="72" r="2" fill="#fff"/>`) + e(76, (c) => `<circle cx="${c}" cy="72" r="6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="${c}" cy="72" r="2" fill="#fff"/>`);
-  if (kind === 'narrow') return `<path d="M32 66 L56 72 L32 78 Z" fill="#0b1626" stroke="${trim}" stroke-width="2"/><path d="M88 66 L64 72 L88 78 Z" fill="#0b1626" stroke="${trim}" stroke-width="2"/>`;
-  if (kind === 'flame') return e(44, (c) => `<path d="M${c} 62 q6 8 0 14 q-6 -6 0 -14" fill="#fb923c"/>`) + e(76, (c) => `<path d="M${c} 62 q6 8 0 14 q-6 -6 0 -14" fill="#fb923c"/>`);
-  return e(44, (c) => `<circle cx="${c}" cy="72" r="4.5" fill="#fff"/>`) + e(76, (c) => `<circle cx="${c}" cy="72" r="4.5" fill="#fff"/>`);
+  const e = (cx, inner) => `<circle cx="${cx}" cy="52" r="10" fill="#0b1626" stroke="${trim}" stroke-width="3"/>${inner(cx)}`;
+  if (kind === 'dash') return e(45, (c) => `<rect x="${c - 6}" y="49" width="12" height="5" rx="2" fill="#fff"/>`) + e(75, (c) => `<rect x="${c - 6}" y="49" width="12" height="5" rx="2" fill="#fff"/>`);
+  if (kind === 'square') return `<rect x="35" y="43" width="17" height="17" fill="#0b1626" stroke="${trim}" stroke-width="3"/><rect x="68" y="43" width="17" height="17" fill="#0b1626" stroke="${trim}" stroke-width="3"/><circle cx="43" cy="51" r="4" fill="#fff"/><circle cx="76" cy="51" r="4" fill="#fff"/>`;
+  if (kind === 'scan') return e(45, (c) => `<circle cx="${c + 3}" cy="52" r="4" fill="#fff"/>`) + e(75, (c) => `<circle cx="${c + 3}" cy="52" r="4" fill="#fff"/><circle cx="75" cy="52" r="15" fill="none" stroke="${trim}" stroke-width="2" stroke-dasharray="4 4"/>`);
+  if (kind === 'spiral') return e(45, (c) => `<circle cx="${c}" cy="52" r="6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="${c}" cy="52" r="2" fill="#fff"/>`) + e(75, (c) => `<circle cx="${c}" cy="52" r="6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="${c}" cy="52" r="2" fill="#fff"/>`);
+  if (kind === 'flame') return e(45, (c) => `<path d="M${c} 42 q6 8 0 14 q-6 -6 0 -14" fill="#fb923c"/>`) + e(75, (c) => `<path d="M${c} 42 q6 8 0 14 q-6 -6 0 -14" fill="#fb923c"/>`);
+  return e(45, (c) => `<circle cx="${c}" cy="52" r="4.5" fill="#fff"/>`) + e(75, (c) => `<circle cx="${c}" cy="52" r="4.5" fill="#fff"/>`);
 }
 function accessory(kind, trim) {
   switch (kind) {
-    case 'cap': return `<path d="M28 44 a32 22 0 0 1 64 0 Z" fill="${trim}"/><rect x="78" y="40" width="34" height="8" rx="4" fill="${trim}"/>`;
-    case 'bow': return `<polygon points="60,26 34,12 36,40" fill="${trim}"/><polygon points="60,26 86,12 84,40" fill="${trim}"/><circle cx="60" cy="26" r="7" fill="#fff"/>`;
-    case 'flag': return `<rect x="58" y="6" width="4" height="34" fill="#e8f2ff"/><polygon points="62,6 92,13 62,22" fill="${trim}"/>`;
-    case 'radar': return `<rect x="58" y="14" width="4" height="26" fill="#e8f2ff"/><circle cx="60" cy="14" r="12" fill="none" stroke="${trim}" stroke-width="4"/><circle cx="60" cy="14" r="4" fill="${trim}"/>`;
-    case 'dice': return `<rect x="42" y="2" width="36" height="36" rx="7" fill="#fff" transform="rotate(-10 60 20)"/><circle cx="52" cy="14" r="4" fill="#be185d"/><circle cx="68" cy="26" r="4" fill="#be185d"/><circle cx="52" cy="28" r="4" fill="#0b1626"/>`;
-    case 'cone': return `<polygon points="60,0 38,42 82,42" fill="${trim}"/><circle cx="60" cy="4" r="6" fill="#fff"/>`;
-    case 'scale': return `<rect x="58" y="8" width="4" height="30" fill="#e8f2ff"/><rect x="18" y="12" width="84" height="5" rx="2" fill="${trim}"/><path d="M24 17 l-9 16 h18 Z" fill="${trim}"/><path d="M96 17 l-9 16 h18 Z" fill="${trim}"/>`;
-    case 'rocket': return `<path d="M96 118 q22 -34 6 -62 q-20 22 -18 54 Z" fill="${trim}"/><path d="M92 112 q10 14 2 26 q-12 -10 -8 -24Z" fill="#facc15"/>`;
+    case 'cap': return `<path d="M30 32 a30 20 0 0 1 60 0 Z" fill="${trim}"/><rect x="76" y="28" width="36" height="8" rx="4" fill="${trim}"/>`;
+    case 'bow': return `<polygon points="60,18 34,4 36,32" fill="${trim}"/><polygon points="60,18 86,4 84,32" fill="${trim}"/><circle cx="60" cy="18" r="7" fill="#fff"/>`;
+    case 'flag': return `<rect x="58" y="0" width="4" height="28" fill="#e8f2ff"/><polygon points="62,0 94,7 62,16" fill="${trim}"/>`;
+    case 'radar': return `<rect x="58" y="8" width="4" height="20" fill="#e8f2ff"/><circle cx="60" cy="10" r="11" fill="none" stroke="${trim}" stroke-width="4"/><circle cx="60" cy="10" r="4" fill="${trim}"/>`;
+    case 'dice': return `<rect x="43" y="0" width="34" height="34" rx="7" fill="#fff" transform="rotate(-10 60 17)"/><circle cx="52" cy="11" r="4" fill="#be185d"/><circle cx="68" cy="23" r="4" fill="#be185d"/><circle cx="52" cy="25" r="4" fill="#0b1626"/>`;
+    case 'scale': return `<rect x="58" y="4" width="4" height="24" fill="#e8f2ff"/><rect x="16" y="8" width="88" height="5" rx="2" fill="${trim}"/><path d="M22 13 l-9 16 h18 Z" fill="${trim}"/><path d="M98 13 l-9 16 h18 Z" fill="${trim}"/>`;
+    case 'rocket': return `<path d="M98 128 q24 -38 6 -70 q-22 24 -20 60 Z" fill="${trim}"/><path d="M94 122 q11 16 2 30 q-13 -11 -9 -27Z" fill="#facc15"/>`;
     default: return '';
   }
 }
 function mouth(kind) {
-  if (kind === 'grin') return '<path d="M44 96 q16 12 32 0 l-4 10 h-24 Z" fill="#fff"/>';
-  if (kind === 'smile') return '<path d="M44 94 q16 14 32 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>';
-  if (kind === 'o') return '<circle cx="60" cy="98" r="7" fill="#0b1626" stroke="#fff" stroke-width="3"/>';
-  if (kind === 'smirk') return '<path d="M46 98 q18 4 28 -6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>';
-  return '<rect x="46" y="96" width="28" height="6" rx="3" fill="#fff"/>';
+  if (kind === 'grin') return '<path d="M45 68 q15 11 30 0 l-4 9 h-22 Z" fill="#fff"/>';
+  if (kind === 'smile') return '<path d="M45 67 q15 13 30 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>';
+  if (kind === 'o') return '<circle cx="60" cy="70" r="7" fill="#0b1626" stroke="#fff" stroke-width="3"/>';
+  return '<rect x="47" y="68" width="26" height="6" rx="3" fill="#fff"/>';
 }
-export function botPortraitSvg(botId, size = 120) {
+function legs(feet, p) {
+  if (feet === 'wheels') return `<rect x="42" y="128" width="9" height="18" rx="4" fill="${p.dark}"/><rect x="69" y="128" width="9" height="18" rx="4" fill="${p.dark}"/>`
+    + `<circle cx="42" cy="156" r="13" fill="#0b1626" stroke="${p.trim}" stroke-width="5"/><circle cx="78" cy="156" r="13" fill="#0b1626" stroke="${p.trim}" stroke-width="5"/>`
+    + `<circle cx="42" cy="156" r="4" fill="#fff"/><circle cx="78" cy="156" r="4" fill="#fff"/>`;
+  if (feet === 'heels') return `<path d="M46 128 l-4 26 h18 l-6 -26Z" fill="${p.dark}"/><path d="M74 128 l4 26 h-18 l6 -26Z" fill="${p.dark}"/>`
+    + `<path d="M34 154 h30 l4 8 H34Z" fill="${p.trim}"/><path d="M86 154 H56 l-4 8 h34Z" fill="${p.trim}"/>`;
+  return `<rect x="40" y="128" width="13" height="26" rx="5" fill="${p.dark}"/><rect x="67" y="128" width="13" height="26" rx="5" fill="${p.dark}"/>`
+    + `<path d="M34 152 h26 v10 H30 q0 -10 4 -10Z" fill="${p.trim}"/><path d="M86 152 H60 v10 h30 q0 -10 -4 -10Z" fill="${p.trim}"/>`;
+}
+function safeBody(p) {
+  // Geizhals: a piggy-safe — round vault door with dial, coin slot + coin,
+  // pig ears and snout, stubby arms, one clutching a coin bag.
+  return `<polygon points="34,34 24,10 48,22" fill="${p.body}" stroke="${p.trim}" stroke-width="4"/>`
+    + `<polygon points="86,34 96,10 72,22" fill="${p.body}" stroke="${p.trim}" stroke-width="4"/>`
+    + `<rect x="24" y="30" width="72" height="102" rx="20" fill="${p.body}" stroke="${p.trim}" stroke-width="4"/>`
+    + `<polygon points="30,38 58,32 44,126 28,120" fill="rgba(255,255,255,.16)"/>`
+    + `<rect x="46" y="20" width="28" height="7" rx="3" fill="#0b1626"/>`
+    + `<circle cx="60" cy="14" r="11" fill="#facc15" stroke="#a16207" stroke-width="3"/><text x="60" y="19" font-size="13" font-weight="900" text-anchor="middle" fill="#713f12">¢</text>`
+    + `<path d="M36 52 L54 58 L36 64Z" fill="#0b1626"/><path d="M84 52 L66 58 L84 64Z" fill="#0b1626"/>`
+    + `<ellipse cx="60" cy="76" rx="13" ry="9" fill="#f9a8d4" stroke="${p.trim}" stroke-width="3"/><circle cx="55" cy="76" r="2.6" fill="#713f12"/><circle cx="65" cy="76" r="2.6" fill="#713f12"/>`
+    + `<circle cx="60" cy="106" r="19" fill="${p.dark}" stroke="${p.trim}" stroke-width="4"/>`
+    + `<circle cx="60" cy="106" r="7" fill="none" stroke="#fde047" stroke-width="4"/>`
+    + `<path d="M60 90 v9 M60 113 v9 M44 106 h9 M67 106 h9" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>`
+    + `<path d="M26 92 q-20 8 -16 30" fill="none" stroke="${p.trim}" stroke-width="10" stroke-linecap="round"/>`
+    + `<path d="M94 88 q20 -16 14 -38" fill="none" stroke="${p.trim}" stroke-width="10" stroke-linecap="round"/>`
+    + `<g transform="rotate(14 108 42)"><rect x="94" y="30" width="28" height="20" rx="3" fill="#fdf6e3" stroke="#b39b5e" stroke-width="3"/><path d="M94 32 l14 11 l14 -11" fill="none" stroke="#b39b5e" stroke-width="3"/></g>`;
+}
+export function botPortraitSvg(botId, size = 150) {
   const p = P[botId] || P['taktik-v1'];
-  return `<svg viewBox="0 0 120 132" width="${size}" height="${Math.round(size * 1.1)}" role="img" aria-label="${botId}">`
-    + `<ellipse cx="60" cy="126" rx="40" ry="6" fill="rgba(0,0,0,.45)"/>`
-    + `<path d="M26 84 q-18 10 -14 30" fill="none" stroke="${p.trim}" stroke-width="9" stroke-linecap="round"/>`
-    + `<path d="M94 84 q18 10 14 30" fill="none" stroke="${p.trim}" stroke-width="9" stroke-linecap="round"/>`
-    + `<g fill="${p.body}" stroke="${p.trim}" stroke-width="4">${bodyPath(p.shape)}</g>`
-    + `<rect x="46" y="104" width="28" height="12" rx="4" fill="rgba(255,255,255,.22)" stroke="${p.trim}" stroke-width="2"/>`
-    + `<rect x="44" y="118" width="32" height="9" rx="5" fill="${p.trim}"/>`
-    + eyes(p.eye, p.trim) + mouth(p.mouth) + accessory(p.acc, p.trim) + '</svg>';
+  const inner = p.shape === 'safe' ? safeBody(p)
+    : `<path d="M34 96 q-22 14 -16 38" fill="none" stroke="${p.trim}" stroke-width="11" stroke-linecap="round"/>`
+      + `<circle cx="17" cy="138" r="8" fill="${p.dark}" stroke="${p.trim}" stroke-width="3"/>`
+      // raised bidding arm holding the sealed envelope
+      + `<path d="M86 94 q24 -18 20 -44" fill="none" stroke="${p.trim}" stroke-width="11" stroke-linecap="round"/>`
+      + `<circle cx="106" cy="48" r="8" fill="${p.dark}" stroke="${p.trim}" stroke-width="3"/>`
+      + `<g transform="rotate(14 104 34)"><rect x="88" y="22" width="34" height="24" rx="3" fill="#fdf6e3" stroke="#b39b5e" stroke-width="3"/><path d="M88 24 l17 13 l17 -13" fill="none" stroke="#b39b5e" stroke-width="3"/><circle cx="105" cy="36" r="5" fill="#dc2626"/></g>`
+      // torso with chest gauge + belt
+      + `<path d="M38 84 h44 l8 50 H30Z" fill="${p.body}" stroke="${p.trim}" stroke-width="4"/>`
+      + `<polygon points="42,88 60,86 50,130 36,128" fill="rgba(255,255,255,.16)"/>`
+      + `<rect x="46" y="96" width="28" height="18" rx="4" fill="#0b1626" stroke="${p.trim}" stroke-width="3"/>`
+      + `<path d="M50 110 l7 -9 l5 5 l8 -8" fill="none" stroke="${p.trim}" stroke-width="3" stroke-linecap="round"/>`
+      + `<rect x="32" y="122" width="56" height="10" rx="4" fill="${p.dark}" stroke="${p.trim}" stroke-width="2"/><rect x="53" y="123" width="14" height="8" rx="2" fill="#facc15"/>`
+      // head
+      + `<rect x="52" y="78" width="16" height="10" fill="${p.dark}"/>`
+      + `<g fill="${p.body}" stroke="${p.trim}" stroke-width="4">${headPath(p.shape)}</g>`
+      + `<polygon points="34,30 52,26 42,76 30,72" fill="rgba(255,255,255,.15)"/>`
+      + eyes(p.eye, p.trim) + mouth(p.mouth) + accessory(p.acc, p.trim);
+  return `<svg viewBox="0 0 126 176" width="${size}" height="${Math.round(size * 1.4)}" role="img" aria-label="${botId}">`
+    + `<ellipse cx="60" cy="170" rx="46" ry="6" fill="rgba(0,0,0,.5)"/>`
+    + inner + legs(p.feet, p) + '</svg>';
 }

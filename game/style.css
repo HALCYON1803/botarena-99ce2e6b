@@ -131,3 +131,121 @@ section.dev{background:linear-gradient(160deg,#0b2a4a,#081c33);border-radius:14p
 .seedposter{padding:4px 10px}.arena{padding:10px}
 .controls{margin-bottom:8px;padding:8px 12px}
 .bottomgrid .panel{padding:8px 12px}.strip{margin-top:8px}.cell{padding:2px 0}
+
+/* ===== round 2 restructure: everything inside the 1280x800 frame =====
+   Full-body robots, a real wooden crate on a conveyor, warehouse racks on
+   both sides, taller trajectory, strips/banners never clipped. */
+#app{padding:8px 14px 10px}
+header{padding:2px 2px 8px;gap:14px}
+.logo{font-size:34px}
+.tagline{font-size:14.5px}
+.seedposter{font-size:13.5px;padding:4px 12px}.seedposter b{font-size:19px}
+nav button{padding:7px 9px;font-size:13px;line-height:1.15}
+section.arena,section.replay,section.league,section.compare,section.dev{padding:12px}
+/* warehouse: back rack + side racks (FG) + lamps + floor + delivery lane */
+.bg{background:linear-gradient(#132a49 0 56%,#3a2812 56% 100%)}
+.rack{position:absolute;background:
+  repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 4px,transparent 4px 62px),
+  repeating-linear-gradient(0deg,#8a5a2b 0 34px,#5d3717 34px 42px,#a06a30 42px 76px,#4a2c10 76px 84px);
+  border:3px solid #2c1a08;box-shadow:inset 0 0 40px rgba(0,0,0,.55)}
+.rackback{left:250px;right:250px;top:52px;height:190px;opacity:.55}
+.rackleft{left:-6px;top:44px;width:118px;height:330px;opacity:.9;transform:perspective(500px) rotateY(18deg);transform-origin:left}
+.rackright{right:-6px;top:44px;width:118px;height:330px;opacity:.9;transform:perspective(500px) rotateY(-18deg);transform-origin:right}
+.lamp{width:220px;height:170px}
+.floor{height:44%}
+.lane{position:absolute;left:16%;right:16%;bottom:6px;height:120px;background:
+  repeating-linear-gradient(90deg,rgba(250,204,21,.5) 0 26px,transparent 26px 52px);
+  background-size:100% 6px;background-repeat:no-repeat;background-position:0 0;
+  border-left:4px dashed rgba(250,204,21,.45);border-right:4px dashed rgba(250,204,21,.45);opacity:.7}
+.controls{padding:7px 12px;margin-bottom:9px}
+.stage{grid-template-columns:318px 1fr 318px;gap:12px}
+.botcard{padding:8px 12px 10px;background:rgba(13,28,48,.93)}
+.botflex{display:flex;gap:8px;align-items:center;text-align:left}
+.botflex svg{flex:none;filter:drop-shadow(0 10px 10px rgba(0,0,0,.55))}
+.botinfo{flex:1;min-width:0}
+.botname{font-size:25px;line-height:1.05}
+.tactic{min-height:0;font-size:12.5px;line-height:1.3;padding:3px 0}
+.chips{justify-content:flex-start;margin:3px 0}
+.chips span{font-size:11px;padding:2px 8px}
+.scoreposter{font-size:38px}
+.tank{margin-top:5px}.pip{height:11px}
+.center{gap:9px;justify-content:flex-start}
+/* wooden crate: planks, frame, packing tape, shipping label, stamp, conveyor */
+.cratewrap{filter:drop-shadow(0 16px 20px rgba(0,0,0,.55))}
+.crate{position:relative;overflow:hidden;padding:12px 20px 14px;border:5px solid #3d240c;border-radius:10px;
+  background:
+   repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 3px,transparent 3px 34px),
+   repeating-linear-gradient(93deg,rgba(255,255,255,.06) 0 9px,transparent 9px 22px),
+   linear-gradient(160deg,#b07a38,#8a5a2b 55%,#6b421c);
+  box-shadow:inset 0 0 0 8px rgba(61,36,12,.55),inset 0 -18px 28px rgba(0,0,0,.35)}
+.crate:before,.crate:after{content:"";position:absolute;top:-30%;bottom:-30%;width:26px;background:rgba(61,36,12,.5)}
+.crate:before{left:34px;transform:rotate(24deg)}.crate:after{right:34px;transform:rotate(-24deg)}
+.tape{position:absolute;background:rgba(253,246,227,.38);z-index:1}
+.tapev{left:50%;top:0;bottom:0;width:44px;margin-left:-22px;border-left:2px dashed rgba(61,36,12,.35);border-right:2px dashed rgba(61,36,12,.35)}
+.tapeh{left:0;right:0;top:50%;height:30px;margin-top:-15px;opacity:.55}
+.shiplabel{position:relative;z-index:2;background:linear-gradient(170deg,#fdf6e3,#f0dfae);color:#3d2c10;border-radius:8px;
+  padding:8px 16px 9px;box-shadow:0 6px 14px rgba(0,0,0,.4);transform:rotate(-.6deg)}
+.crate-top{color:#7c4a21;font-size:14.5px}
+.sizepips{margin:6px 0}.sizepips .pip{width:42px;height:18px}
+.craterow{color:#3d2c10;font-size:18px;gap:24px}
+.craterow b{color:#1a1205;font-size:33px}
+.craterow .ceiling{color:#92400e}.craterow .ceiling b{color:#b45309}
+.validrule{color:#7c4a21;margin-top:4px}
+.stamp{position:absolute;right:14px;bottom:10px;z-index:3;color:#dc2626;border:3px solid #dc2626;border-radius:6px;
+  font-size:12px;font-weight:900;letter-spacing:1px;line-height:1.15;padding:3px 7px;transform:rotate(-9deg);opacity:.85;background:rgba(253,246,227,.25)}
+.conveyor{height:20px;margin:0 14px;background:linear-gradient(#334155,#1e293b);border-radius:0 0 10px 10px;
+  display:flex;justify-content:space-around;align-items:center;border:2px solid #0f172a;border-top:none}
+.conveyor i{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e2e8f0,#64748b 70%);border:2px solid #0f172a}
+.envelope{padding:7px}.envbid{font-size:42px}
+.verdict{font-size:19px;padding:8px 12px}
+.bottomgrid{margin-top:9px;gap:12px}
+.bottomgrid .panel{padding:9px 13px}
+.traj{height:86px}
+.feedrow{font-size:13.5px;padding:2.5px 0}
+.strip{margin-top:9px;gap:4px}
+.cell{padding:4px 0 5px;font-size:12px}.cell b{font-size:13.5px}.cell span{font-weight:800}
+/* replay: seed/hash one line at 48px+, cells + why fit, total one line */
+.replayhead{padding:10px 16px;margin-bottom:10px}
+.bigseed{font-size:26px;white-space:nowrap}.bigseed b{font-size:48px}.bigseed .hash{font-size:48px}
+.replaygrid{gap:12px}
+.rcells{gap:5px;margin-bottom:10px}
+.rcell{padding:4px 0}.rcell b{font-size:15px}
+.whybots{margin-bottom:8px}
+.ledger{margin:8px 0}.ledger th,.ledger td{padding:5px 10px}
+.dueltotal{font-size:19px;white-space:nowrap;padding:9px 6px}
+.dueltotal b{font-size:27px}
+/* league: full-body champion, compact rows, distinct matrix labels */
+.champ{padding:8px 16px;margin-bottom:10px}
+.champname{font-size:38px}
+.leaguegrid{gap:12px}
+.leaguetable td{padding:3px 8px;font-size:20px}
+.leaguetable th{padding:7px 8px}
+.botcell{gap:9px}
+.matrix th,.matrix td{padding:6px 4px}
+/* compare */
+.comparehead{padding:9px 14px;margin-bottom:10px}
+.vsbots{gap:24px}
+.diffposter b{font-size:44px}
+.comparegrid{margin-bottom:10px;gap:12px}
+.devstrip{padding:10px 14px}
+.devstrip pre{font-size:14px;line-height:1.4;padding:9px 13px}
+.shiplabel{margin:0 30px}
+.crate.small:before,.crate.small:after{display:none}
+.avgtitle{margin:14px 0 6px}
+.avgbar{display:grid;grid-template-columns:86px 1fr 44px;gap:9px;align-items:center;font-size:13px;font-weight:800;padding:2.5px 0}
+.avgbar i{display:block;height:13px;background:rgba(11,22,38,.55);border-radius:7px;overflow:hidden}
+.avgbar i b{display:block;height:100%;border-radius:7px}
+.avgbar em{font-style:normal;text-align:right;color:#e8f2ff}
+.changedrow{white-space:nowrap;font-size:13.5px;padding:4.5px 0}
+.compare .leaguetable td{padding:6px 8px}
+.comparehead{padding:8px 14px}
+.devstrip pre{line-height:1.38}
+/* league fits the frame with avg bars: compact champion, rows, matrix */
+.champ{padding:6px 16px;margin-bottom:9px}
+.champname{font-size:34px}
+.league .leaguetable td{padding:2px 8px}
+.league .leaguetable th{padding:6px 8px}
+.matrix th,.matrix td{padding:4.5px 4px}
+.avgtitle{margin:10px 0 4px}
+.avgbar{padding:1.6px 0;font-size:12.5px}
+.avgbar i{height:11px}
