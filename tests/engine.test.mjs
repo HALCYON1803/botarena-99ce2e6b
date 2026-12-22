@@ -6,6 +6,7 @@ import { runDuel, assertDuelInvariants, ordersForSeed } from '../game/src/duel-e
 import { BOTS, botById } from '../game/src/bot-interface.js';
 import { runLeague, compareVersions } from '../game/src/league-and-compare.js';
 import { exportDuelLogJson, importDuelLogJson } from '../game/src/duel-log-export-import.js';
+import { valueTable, adviseOrder, adviseEntry, orderRegret, duelRegret } from '../game/src/capacity-advisor.js';
 
 let duels = 0, nobody = 0, orderEntries = 0;
 for (let seed = 1; seed <= 240; seed++) {
@@ -54,4 +55,65 @@ assert.equal(cmp.diff, cmp.yScore - cmp.xScore);
 assert.equal(cmp.perOpponent.reduce((s, r) => s + r.diff, 0), cmp.diff, 'compare diff sums');
 for (const r of cmp.perOpponent) assert.ok(r.diff > 0, `v2 must outscore v1 vs ${r.oppName} (diff ${r.diff})`);
 assert.ok(cmp.changedOrders.length >= 54, 'catalogue of changed orders >= 54');
-console.log(`ALL TESTS PASS · ${duels} duels invariant-checked · nobody ${(nobodyRate * 100).toFixed(1)}% · league champion ${champ.name} ${champ.w}W ${champ.pts}pts avg ${champ.avg.toFixed(1)} · compare v2-v1 +${cmp.diff} (${cmp.perOpponent.map((r) => `${r.oppName} +${r.diff}`).join(', ')}) · changed orders ${cmp.changedOrders.length}`);
+// Capacity advisor: exact DP vs brute force on small order sets.
+function bruteValue(orders, from, cap) {
+  let best = 0;
+  const rest = orders.slice(from);
+  for (let mask = 0; mask < (1 << rest.length); mask++) {
+    let size = 0, profit = 0;
+    rest.forEach((o, i) => { if (mask & (1 << i)) { size += o.size; profit += Math.max(0, o.ceiling - o.cost); } });
+    // an order with ceiling <= cost can never be won profitably; including
+    // it at 0 profit only wastes capacity, so brute force may skip it
+    if (size <= cap) best = Math.max(best, profit);
+  }
+  return best;
+}
+for (let seed = 1; seed <= 60; seed++) {
+  const orders = ordersForSeed(seed).slice(0, 12);
+  const table = valueTable(orders);
+  for (let from = 0; from <= 12; from++) for (const cap of [0, 1, 3, 7, 12, 24]) {
+    assert.equal(table[from][cap], bruteValue(orders, from, cap),
+      `DP=brute seed ${seed} from ${from} cap ${cap}`);
+  }
+}
+// Advisor invariants over full duels: shadow >= 0, floor >= cost+1,
+// TAKE iff affordable and floor <= ceiling, regret >= 0 and consistent.
+for (let seed = 1; seed <= 80; seed++) {
+  const log = runDuel(BOTS[seed % 8], BOTS[(seed * 5 + 2) % 8], seed);
+  const table = valueTable(log.orders);
+  for (let leg = 0; leg < 2; leg++) for (const e of log.legs[leg].entries) {
+    for (const r of adviseEntry(log, leg, e, table)) {
+      assert.ok(r.shadow >= 0 && r.opp >= 0, 'shadow/opp >= 0');
+      assert.ok(r.floor >= r.cost + 1, 'floor above cost');
+      assert.equal(r.floor, r.cost + Math.max(1, Math.ceil(r.opp)), 'floor formula');
+      assert.equal(r.verdict === 'TAKE', r.affordable && r.floor <= r.ceiling, 'verdict rule');
+      if (r.verdict === 'TAKE') assert.ok(r.floor <= r.ceiling, 'TAKE floor in range');
+      assert.ok(r.regret >= 0, 'regret >= 0');
+      assert.deepEqual(orderRegret(r, r.bid, e.winnerSeat === r.seat),
+        { regret: r.regret, kind: r.regretKind }, 'regret recomputes');
+    }
+  }
+  for (const id of [log.botAId, log.botBId]) {
+    const d = duelRegret(log, id);
+    assert.equal(d.total, d.belowFloor + d.missed, 'regret split sums');
+    assert.equal(d.orders, 60, 'regret over both legs');
+  }
+}
+// Staging advisor numbers shown in screenshots 1-2 (seed 34).
+const adv1 = adviseEntry(staging, 0, staging.legs[0].entries[13]);
+assert.equal(adv1[0].floor, 19); assert.equal(adv1[0].verdict, 'PASS');
+assert.ok(Math.abs(adv1[0].shadow - 10 / 3) < 1e-9);
+assert.equal(adv1[0].regret, 6); assert.equal(adv1[0].regretKind, 'won-below-floor');
+assert.equal(adv1[1].floor, 14); assert.equal(adv1[1].verdict, 'TAKE');
+assert.equal(adv1[1].regret, 1);
+const adv2 = adviseEntry(staging, 1, staging.legs[1].entries[20]);
+assert.deepEqual(adv2.map((r) => [r.floor, r.verdict, r.regret]), [[11, 'TAKE', 3], [11, 'TAKE', 0]]);
+assert.equal(duelRegret(staging, 'taktik-v2').total, 117);
+assert.equal(duelRegret(staging, 'marge').total, 142);
+// Compare audit: headline count is profit-changed only, regret v2 < v1.
+assert.ok(cmp.profitChangedOrders.every((o) => o.delta !== 0), 'profit-changed delta != 0');
+assert.equal(cmp.profitChangedOrders.length + cmp.bidOnlyChanged, cmp.changedOrders.length);
+assert.equal(cmp.profitChangedOrders.length, 298);
+assert.equal(cmp.xRegret, 1394); assert.equal(cmp.yRegret, 1195);
+assert.ok(cmp.yRegret < cmp.xRegret, 'v2 oracle regret below v1');
+console.log(`ALL TESTS PASS · ${duels} duels invariant-checked · nobody ${(nobodyRate * 100).toFixed(1)}% · league champion ${champ.name} ${champ.w}W ${champ.pts}pts avg ${champ.avg.toFixed(1)} · compare v2-v1 +${cmp.diff} (${cmp.perOpponent.map((r) => `${r.oppName} +${r.diff}`).join(', ')}) · profit-changed orders ${cmp.profitChangedOrders.length} (+${cmp.bidOnlyChanged} bid-only) · oracle regret v1 ${cmp.xRegret} -> v2 ${cmp.yRegret}`);

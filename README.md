@@ -4,7 +4,9 @@
 [![rank](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/HALCYON1803/botarena-99ce2e6b/rank.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
 [![reward](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/HALCYON1803/botarena-99ce2e6b/reward.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
 
-**Sealed bids. Lowest valid bid wins the delivery.**
+**Sealed bids. Lowest valid bid wins the delivery.** Exact-DP capacity
+advisor (shadow price + floor bid + regret) prices every bid against the
+capacity it spends.
 
 Two bot strategies duel over 30 delivery orders (size 1–5, mostly small
 parcels; ceiling 8–28 tracking the size, ceiling = clamp(8–28, cost +
@@ -31,9 +33,27 @@ Screens: **Arena** (choose bot A/B/seed, play/pause/step both bids, winner,
 capacity, score), **Replay** (reopen any duel from its seed, step all 60
 orders with why each was won/lost), **League** (round-robin of all 8 bots,
 both seat orders, W/D/L, 3/1 points, average score), **Compare** (Taktik v1
-vs v2 against the same 3 opponents on the same seeds, diff + changed orders),
-**Developer** (bot interface + JSON export/import of a duel log with hash
-verification).
+vs v2 against the same 3 opponents on the same seeds, diff + orders with
+profit changed), **Developer** (bot interface + JSON export/import of a duel
+log with hash verification).
+
+## Capacity advisor (exact-DP oracle)
+
+A spectator oracle — it sees the remaining orders of the leg, the bots
+don't — prices the capacity each bid spends. With
+`V(cap)` = best future profit from the remaining orders if every chosen
+order were won at its ceiling (exact 0/1 knapsack DP, capacity ≤ 24),
+spending `size` capacity on the current order costs
+`V(cap) − V(cap−size)` future points. The **shadow price** is that cost per
+unit, the **floor bid** is `cost + ceil(V(cap) − V(cap−size))` (at least
+`cost+1`), and the verdict is **TAKE** iff floor ≤ ceiling. **Regret**
+scores the bid actually made: winning below the floor costs
+`floor − bid`; losing/passing a TAKE order misses `ceiling − floor` of
+oracle margin. Arena shows shadow/floor/verdict/regret for both bots on the
+current order, Replay repeats them per order with the two-leg regret
+totals, and Compare totals regret per version (Taktik v1 1394 → v2 1195 on
+the compare set; 298 of 540 orders have profit changed, the rest of the 448
+bid changes left profit unchanged).
 
 ## Bot interface
 
@@ -74,14 +94,17 @@ node tests/engine.test.mjs
 
 Checks determinism, rule invariants over 240 seeds, nobody rate < 15%,
 league balance (no winless bot, champion ≤ 60 wins with the highest average
-score), compare consistency (v2 ahead of v1 vs all 3 opponents) and the
-export/import hash roundtrip.
+score), compare consistency (v2 ahead of v1 vs all 3 opponents, 298
+profit-changed orders, oracle regret v2 < v1), the advisor DP against brute
+force plus shadow/floor/regret invariants, and the export/import hash
+roundtrip.
 
 ## Layout
 
 - `game/index.html`, `game/style.css` — the app shell
 - `game/src/duel-engine.js` — the real sealed-bid engine + log hash
 - `game/src/bot-interface.js` — bot contract + 8 reference bots
+- `game/src/capacity-advisor.js` — exact-DP shadow price / floor bid / regret
 - `game/src/league-and-compare.js` — round-robin + version comparison
 - `game/src/duel-log-export-import.js` — JSON log export/import + hash verify
 - `game/src/arena-ui.js`, `game/src/bot-portraits.js` — five screens, SVG bots

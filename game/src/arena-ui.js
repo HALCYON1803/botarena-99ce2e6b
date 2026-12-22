@@ -5,6 +5,7 @@ import { BOTS, botById, BOT_INTERFACE_DOC } from './bot-interface.js';
 import { runLeague, compareVersions, LEAGUE_SEEDS } from './league-and-compare.js';
 import { exportDuelLogJson, importDuelLogJson, downloadDuelLog } from './duel-log-export-import.js';
 import { botPortraitSvg } from './bot-portraits.js';
+import { adviseEntry, duelRegret } from './capacity-advisor.js';
 
 const q = new URLSearchParams(location.search);
 const state = {
@@ -58,33 +59,65 @@ function botCard(bot, seat, score, cap) {
     ${capTank(cap, seat === 1 ? 'cyan' : 'amber')}
   </div>`;
 }
+// End-of-trajectory score labels: tied scores get ONE combined label
+// (two labels at the same height used to overprint, e.g. 24 over 24);
+// otherwise the labels are pushed apart to a minimum separation.
+function endLabels([s1, s2], x, Y) {
+  if (s1 === s2) {
+    return `<text x="${x + 8}" y="${Y(s1) + 4}" font-size="13" font-weight="900" fill="#e8f2ff">${s1}–${s2} tied</text>`;
+  }
+  let y1 = Y(s1) - 3, y2 = Y(s2) + 14;
+  if (Math.abs(y1 - y2) < 16) { const mid = (y1 + y2) / 2; y1 = mid - 8; y2 = mid + 8; }
+  return `<text x="${x + 8}" y="${y1}" font-size="13" font-weight="900" fill="#22d3ee">${s1}</text>
+    <text x="${x + 8}" y="${y2}" font-size="13" font-weight="900" fill="#f59e0b">${s2}</text>`;
+}
 function trajectory(log, upto) {
+  // pixel-space viewBox matching the rendered box, so labels are not
+  // stretched by preserveAspectRatio="none"
   const entries = log.legs[0].entries.slice(0, upto);
   const maxScore = Math.max(10, ...entries.map((e) => Math.max(e.scoreAfter[0], e.scoreAfter[1])));
-  const X = (i) => 6 + (i / 29) * 88, Y = (v) => 52 - (v / maxScore) * 44;
-  const pts = (seat) => entries.map((e, i) => `${X(i)},${Y(e.scoreAfter[seat])}`).join(' ');
+  const X = (i) => 16 + (i / 29) * 460, Y = (v) => 42 - (v / maxScore) * 30;
+  const pts = (seat) => entries.map((e, i) => `${X(i).toFixed(1)},${Y(e.scoreAfter[seat]).toFixed(1)}`).join(' ');
   const marks = [0, Math.floor((upto - 1) / 2), upto - 1].filter((v, i, a) => a.indexOf(v) === i);
   const dots = marks.map((i) => [0, 1].map((seat) =>
-    `<circle cx="${X(i)}" cy="${Y(entries[i].scoreAfter[seat])}" r="1.8" fill="${seat ? '#f59e0b' : '#22d3ee'}" stroke="#0d1c30" stroke-width="0.7"/>`).join('')).join('');
-  const labels = marks.map((i) => `<text x="${X(i)}" y="56.2" font-size="4.4" fill="#9db8d6" text-anchor="middle">#${i + 1}</text>`).join('');
-  return `<svg class="traj" viewBox="0 0 100 60" preserveAspectRatio="none">
-    ${[0.25, 0.5, 0.75, 1].map((f) => `<line x1="6" x2="94" y1="${Y(maxScore * f)}" y2="${Y(maxScore * f)}" stroke="#22395c" stroke-width="0.5"/>`).join('')}
-    <polyline points="${pts(0)}" fill="none" stroke="#22d3ee" stroke-width="1.7"/>
-    <polyline points="${pts(1)}" fill="none" stroke="#f59e0b" stroke-width="1.7"/>${dots}${labels}
-    <text x="${X(upto - 1) + 2.5}" y="${Y(entries[upto - 1].scoreAfter[0]) - 1.5}" font-size="5.6" font-weight="900" fill="#22d3ee">${entries[upto - 1].scoreAfter[0]}</text>
-    <text x="${X(upto - 1) + 2.5}" y="${Y(entries[upto - 1].scoreAfter[1]) + 6.5}" font-size="5.6" font-weight="900" fill="#f59e0b">${entries[upto - 1].scoreAfter[1]}</text></svg>`;
+    `<circle cx="${X(i)}" cy="${Y(entries[i].scoreAfter[seat])}" r="3.2" fill="${seat ? '#f59e0b' : '#22d3ee'}" stroke="#0d1c30" stroke-width="1.2"/>`).join('')).join('');
+  const labels = marks.map((i) => `<text x="${X(i)}" y="53" font-size="10" fill="#9db8d6" text-anchor="middle">#${i + 1}</text>`).join('');
+  return `<svg class="traj" viewBox="0 0 590 56" preserveAspectRatio="none">
+    ${[0.25, 0.5, 0.75, 1].map((f) => `<line x1="16" x2="476" y1="${Y(maxScore * f)}" y2="${Y(maxScore * f)}" stroke="#22395c" stroke-width="1"/>`).join('')}
+    <polyline points="${pts(0)}" fill="none" stroke="#22d3ee" stroke-width="2.6"/>
+    <polyline points="${pts(1)}" fill="none" stroke="#f59e0b" stroke-width="2.6"/>${dots}${labels}
+    ${endLabels(entries[upto - 1].scoreAfter, X(upto - 1), Y)}</svg>`;
 }
 function orderStrip(entries, current) {
   return `<div class="strip">${entries.map((e, i) => `<div class="cell ${e.winnerSeat === 1 ? 'w1' : e.winnerSeat === 2 ? 'w2' : 'wn'} ${i === current ? 'cur' : ''} ${i > current ? 'future' : ''}" title="order ${i + 1}">
     <b>${i + 1}</b><span>${i <= current ? (e.winnerSeat ? '+' + e.profit : '—') : '·'}</span></div>`).join('')}</div>`;
 }
 function feedRows(entries, upto) {
-  return entries.slice(Math.max(0, upto - 4), upto + 1).reverse().map((e) =>
+  return entries.slice(Math.max(0, upto - 3), upto + 1).reverse().map((e) =>
     `<div class="feedrow"><b>#${e.index + 1}</b> size ${e.size} ceil ${e.ceiling} · bids ${bidTxt(e.bid1)} vs ${bidTxt(e.bid2)} →
      <span class="${e.winnerSeat ? 'win' : 'none'}">${e.winnerSeat ? `Seat ${e.winnerSeat} +${e.profit}` : 'nobody'}</span>
      <span class="dim">score ${e.scoreAfter[0]}–${e.scoreAfter[1]}</span></div>`).join('');
 }
 
+const fmtShadow = (x) => x.toFixed(2).replace(/0$/, '');
+const regretTxt = (r) => r.regretKind === 'won-below-floor'
+  ? `won below floor: −${r.regret} vs oracle`
+  : r.regretKind === 'missed-margin' ? `missed margin −${r.regret}` : 'regret 0 ✓';
+function advisorPanel(log, legIndex, e, names) {
+  const rows = adviseEntry(log, legIndex, e);
+  const cell = (r, name) => `<div class="advcell seat${r.seat}">
+      <div class="advname">${name} · cap ${r.capBefore}</div>
+      <div class="advnums"><span class="advshadow">${fmtShadow(r.shadow)}<small> pts/unit shadow</small></span>
+      <span class="advfloor">floor bid <b>${r.floor}</b></span>
+      <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span></div>
+      <div class="advregret ${r.regret ? 'bad' : 'good'}">bid ${bidTxt(r.bid)} · ${regretTxt(r)}</div>
+    </div>`;
+  return `<div class="advisor panel">
+    <div class="advhead"><span class="ptitle">CAPACITY ADVISOR · EXACT-DP ORACLE</span>
+    <span class="advformula">shadow=(V(cap)−V(cap−${e.size}))/${e.size} · floor=cost+ceil(V(cap)−V(cap−${e.size})) · V=best future profit at ceiling · oracle sees future orders — bots don't</span></div>
+    <div class="advgrid">${cell(rows[0], names[0])}${cell(rows[1], names[1])}</div>
+  </div>`;
+}
 function arenaScreen(log) {
   const leg = log.legs[0], cur = Math.min(state.arenaStep, 30) - 1, e = leg.entries[cur];
   const A = botById(log.botAId), B = botById(log.botBId);
@@ -114,6 +147,7 @@ function arenaScreen(log) {
      </div>
      ${botCard(B, 2, e.scoreAfter[1], e.capAfter[1])}
    </div>
+   ${advisorPanel(log, 0, e, [A.name, B.name])}
    <div class="bottomgrid">
      <div class="panel"><div class="ptitle">SCORE TRAJECTORY · leg 1</div>${trajectory(log, cur + 1)}
        <div class="dim">cyan Seat 1 ${A.name} ${e.scoreAfter[0]} · amber Seat 2 ${B.name} ${e.scoreAfter[1]} · full duel ${log.totalA}–${log.totalB}</div></div>
@@ -156,6 +190,11 @@ function replayScreen(log) {
        <table class="ledger"><tr><th></th><th>Seat 1</th><th>Seat 2</th></tr>
        <tr><td>score</td><td>${before.scoreAfter[0]} → <b>${e.scoreAfter[0]}</b></td><td>${before.scoreAfter[1]} → <b>${e.scoreAfter[1]}</b></td></tr>
        <tr><td>capacity</td><td>${before.capAfter[0]} → <b>${e.capAfter[0]}</b></td><td>${before.capAfter[1]} → <b>${e.capAfter[1]}</b></td></tr></table>
+       ${(() => { const rows = adviseEntry(log, e.leg - 1, e);
+         const ra = duelRegret(log, log.botAId), rb = duelRegret(log, log.botBId);
+         return `<div class="whyadvisor"><div class="ptitle">CAPACITY ADVISOR · EXACT-DP ORACLE (sees remaining orders — bots don't)</div>
+         ${rows.map((r, i) => `<div class="whyadvrow"><b>${botById(seatBot[i]).name}</b> shadow <b>${fmtShadow(r.shadow)}</b> pts/unit · floor <b>${r.floor}</b> · <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span> · bid ${bidTxt(r.bid)} · <span class="${r.regret ? 'bad' : 'good'}">${regretTxt(r)}</span></div>`).join('')}
+         <div class="regretposter">ORACLE REGRET · 2 legs · ${botById(log.botAId).name} <b>${ra.total}</b> vs ${botById(log.botBId).name} <b>${rb.total}</b> <small>(below-floor ${ra.belowFloor}/${rb.belowFloor} + missed ${ra.missed}/${rb.missed})</small></div></div>`; })()}
        <div class="dueltotal">TOTAL ${botById(log.botAId).name} <b>${log.totalA}–${log.totalB}</b> ${botById(log.botBId).name} · <span class="win">${log.result === 'draw' ? 'DRAW' : botById(log.result === 'A' ? log.botAId : log.botBId).name + ' WINS'}</span></div>
        <div class="dim">leg1 ${log.legs[0].legScore[0]}–${log.legs[0].legScore[1]} + leg2 (swapped) ${log.legs[1].legScore[1]}–${log.legs[1].legScore[0]} = ${log.totalA}–${log.totalB}</div>
      </div>
@@ -202,7 +241,7 @@ function compareScreen(log) {
      <div class="vsbots">${botPortraitSvg('taktik-v1', 72)}<div><b class="cyan">Taktik v1</b><small>fixed markup cost+3, cap guard</small><div class="scoreposter">${c.xScore}</div></div>
      <div class="diffposter">v2 − v1<br><b class="${c.diff >= 0 ? 'win' : 'lose'}">${c.diff >= 0 ? '+' : ''}${c.diff} pts</b><small>${c.yPts} vs ${c.xPts} league pts</small></div>
      <div><b class="amber">Taktik v2</b><small>markup by size + endgame dump</small><div class="scoreposter">${c.yScore}</div></div>${botPortraitSvg('taktik-v2', 72)}</div>
-     <div class="dim">same 3 opponents · same seeds ${c.seeds.join(', ')} · both seat orders · ${c.changedOrders.length} orders changed result</div>
+     <div class="dim">same 3 opponents · same seeds ${c.seeds.join(', ')} · both seat orders · <b>${c.profitChangedOrders.length} orders with profit changed</b> (Δ≠0 of 540; +${c.bidOnlyChanged} bid-only, profit same) · exact-DP oracle regret v1 <b>${c.xRegret}</b> → v2 <b>${c.yRegret}</b> (${c.yRegret - c.xRegret})</div>
    </div>
    <div class="comparegrid">
     <table class="leaguetable panel"><tr><th>OPPONENT</th><th>v1 W-D-L</th><th>v1 SCORE</th><th>v2 W-D-L</th><th>v2 SCORE</th><th>DIFF</th></tr>
@@ -210,7 +249,7 @@ function compareScreen(log) {
       <td>${r.xW}-${r.xD}-${r.xL}</td><td>${r.xScore}</td><td>${r.yW}-${r.yD}-${r.yL}</td><td>${r.yScore}</td>
       <td class="pts ${r.diff >= 0 ? 'win' : 'lose'}">${r.diff >= 0 ? '+' : ''}${r.diff}</td></tr>`).join('')}
     <tr class="first"><td>TOTAL</td><td></td><td>${c.xScore}</td><td></td><td>${c.yScore}</td><td class="pts ${c.diff >= 0 ? 'win' : 'lose'}">${c.diff >= 0 ? '+' : ''}${c.diff}</td></tr></table>
-    <div class="panel"><div class="ptitle">ORDERS WHERE THE RESULT CHANGED (biggest first)</div>
+    <div class="panel"><div class="ptitle">ORDERS WITH PROFIT CHANGED · ${c.profitChangedOrders.length} (biggest first)</div>
     ${top.map((o) => `<div class="feedrow changedrow"><b>${o.oppName}</b> s${o.seed} L${o.leg} #${o.index + 1} · size${o.size} ceil${o.ceiling} · bid ${bidTxt(o.bidX)}→<b>${bidTxt(o.bidY)}</b> · profit ${o.profitX}→<b>${o.profitY}</b> <span class="dim">${o.bidX === null ? 'v1 guard pass' : 'markup by size'}</span> <span class="${o.delta >= 0 ? 'win' : 'lose'}">${o.delta >= 0 ? '+' : ''}${o.delta}</span></div>`).join('')}
     </div>
    </div>
