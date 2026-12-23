@@ -2,7 +2,23 @@
 // both computed live from duel-engine runDuel on fixed seed sets.
 import { runDuel } from './duel-engine.js';
 import { BOTS, botById } from './bot-interface.js';
-import { duelRegret } from './capacity-advisor.js';
+import { duelRegret, adviseEntry } from './capacity-advisor.js';
+import { priceAdvice } from './win-probability.js';
+
+// Total EV regret of one bot over a duel: sum over its 60 orders of
+// max(0, best EV - EV(actual bid)), priced against the named opponent's
+// recorded league bid distribution.
+export function duelEvRegret(log, botId, oppId) {
+  let total = 0;
+  log.legs.forEach((leg, legIndex) => {
+    const seat = leg.seat1BotId === botId ? 1 : 2;
+    for (const entry of leg.entries) {
+      const advice = adviseEntry(log, legIndex, entry)[seat - 1];
+      total += priceAdvice(advice, seat, oppId, advice.bid).evRegret;
+    }
+  });
+  return total;
+}
 
 export const LEAGUE_SEEDS = [11, 42, 77, 101, 2026];
 export function runLeague(bots = BOTS, seeds = LEAGUE_SEEDS) {
@@ -32,7 +48,7 @@ export const COMPARE_SEEDS = [42, 77, 2026];
 export function compareVersions(idX, idY, opponentIds, seeds = COMPARE_SEEDS) {
   const X = botById(idX), Y = botById(idY);
   const perOpponent = [], changedOrders = [];
-  let xPts = 0, yPts = 0, xScore = 0, yScore = 0, xRegret = 0, yRegret = 0;
+  let xPts = 0, yPts = 0, xScore = 0, yScore = 0, xRegret = 0, yRegret = 0, xEvRegret = 0, yEvRegret = 0;
   for (const oppId of opponentIds) {
     const opp = botById(oppId);
     const row = { oppId, oppName: opp.name, xW: 0, xD: 0, xL: 0, yW: 0, yD: 0, yL: 0, xScore: 0, yScore: 0 };
@@ -43,6 +59,8 @@ export function compareVersions(idX, idY, opponentIds, seeds = COMPARE_SEEDS) {
       // exact-DP oracle regret of the version bot itself, same duels
       xRegret += duelRegret(lx, X.id).total;
       yRegret += duelRegret(ly, Y.id).total;
+      xEvRegret += duelEvRegret(lx, X.id, oppId);
+      yEvRegret += duelEvRegret(ly, Y.id, oppId);
       const tally = (log, p) => { if (log.result === 'A') { row[p + 'W']++; return 3; } if (log.result === 'draw') { row[p + 'D']++; return 1; } row[p + 'L']++; return 0; };
       xPts += tally(lx, 'x'); yPts += tally(ly, 'y');
       for (let leg = 0; leg < 2; leg++) for (let i = 0; i < 30; i++) {
@@ -66,5 +84,5 @@ export function compareVersions(idX, idY, opponentIds, seeds = COMPARE_SEEDS) {
   const profitChangedOrders = changedOrders.filter((o) => o.delta !== 0);
   return { X, Y, perOpponent, changedOrders, profitChangedOrders,
     bidOnlyChanged: changedOrders.length - profitChangedOrders.length,
-    xRegret, yRegret, xPts, yPts, xScore, yScore, diff: yScore - xScore, seeds };
+    xRegret, yRegret, xEvRegret, yEvRegret, xPts, yPts, xScore, yScore, diff: yScore - xScore, seeds };
 }

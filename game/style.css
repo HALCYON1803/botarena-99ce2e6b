@@ -329,3 +329,22 @@ section.arena,section.replay,section.league,section.compare,section.dev{padding:
 
 .advisor{margin-top:7px}.bottomgrid{margin-top:7px}.strip{margin-top:7px}
 .stage .scoreposter{font-size:29px}.tank .pip{height:9px}
+
+/* round 6: P(win) EV pricing in the advisor cells */
+.advnums{gap:13px}
+.advpwin{font-size:16px;font-weight:800;color:#9db8d6}
+.advpwin b{font-size:28px;color:#4ade80}
+.advpwin small{font-size:14px;font-weight:900;color:#e8f2ff}
+.evbest{color:#4ade80}
+.whyadvrow{font-size:12px;white-space:normal;line-height:1.45}
+.whyadvisor{overflow:hidden}
+.regretposter{white-space:normal}
+.why .verdict{font-size:15px;padding:5px 10px}
+.whybots svg{width:42px}
+.ledger th,.ledger td{padding:2.5px 10px}
+.dueltotal{padding:4px}
+.whyadvisor{padding:6px 12px}
+.why .ptitle{margin-bottom:3px}
+.regretposter{font-size:13.5px}.regretposter b{font-size:19px}.regretposter small{font-size:10.5px}
+.replaygrid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.advhead{overflow:hidden}

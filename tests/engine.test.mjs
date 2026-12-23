@@ -7,6 +7,7 @@ import { BOTS, botById } from '../game/src/bot-interface.js';
 import { runLeague, compareVersions } from '../game/src/league-and-compare.js';
 import { exportDuelLogJson, importDuelLogJson } from '../game/src/duel-log-export-import.js';
 import { valueTable, adviseOrder, adviseEntry, orderRegret, duelRegret } from '../game/src/capacity-advisor.js';
+import { bidSample, comparableBids, pWin, evOfBid, priceAdvice } from '../game/src/win-probability.js';
 
 let duels = 0, nobody = 0, orderEntries = 0;
 for (let seed = 1; seed <= 240; seed++) {
@@ -116,4 +117,65 @@ assert.equal(cmp.profitChangedOrders.length + cmp.bidOnlyChanged, cmp.changedOrd
 assert.equal(cmp.profitChangedOrders.length, 298);
 assert.equal(cmp.xRegret, 1394); assert.equal(cmp.yRegret, 1195);
 assert.ok(cmp.yRegret < cmp.xRegret, 'v2 oracle regret below v1');
+// P(win) EV pricing: sample is the real league, P(win) is monotone in bid,
+// EV matches brute-force enumeration over the comparable recorded bids,
+// best bid is the EV argmax, EV regret is never negative.
+const sample = bidSample();
+assert.equal(sample.duels, 280, 'sample = 8x7 ordered pairs x 5 league seeds');
+assert.equal(sample.samples, 33600, 'sample = 280 duels x 60 orders x 2 seats');
+for (const opp of BOTS) for (const size of [1, 3, 5]) for (const ceiling of [10, 18, 28]) {
+  const cost = 3 * size;
+  if (ceiling <= cost) continue;
+  for (const seat of [1, 2]) {
+    let prev = 1;
+    for (let bid = cost + 1; bid <= ceiling; bid++) {
+      const p = pWin(bid, seat, opp.id, size, ceiling, cost);
+      assert.ok(p >= 0 && p <= 1, 'P(win) in [0,1]');
+      assert.ok(p <= prev + 1e-12, `P(win) non-increasing in bid (${opp.id} size${size} ceil${ceiling} seat${seat} bid${bid})`);
+      prev = p;
+    }
+    // Seat 1 tie priority: P(win) seat1 >= seat2 at every bid.
+    for (let bid = cost + 1; bid <= ceiling; bid++) {
+      assert.ok(pWin(bid, 1, opp.id, size, ceiling, cost) >= pWin(bid, 2, opp.id, size, ceiling, cost) - 1e-12,
+        'seat 1 wins ties');
+    }
+  }
+}
+for (let seed = 1; seed <= 40; seed++) {
+  const log = runDuel(BOTS[seed % 8], BOTS[(seed * 3 + 1) % 8], seed);
+  for (let leg = 0; leg < 2; leg++) for (const e of log.legs[leg].entries) {
+    const seatBot = leg === 0 ? [log.botAId, log.botBId] : [log.botBId, log.botAId];
+    adviseEntry(log, leg, e).forEach((r, i) => {
+      const p = priceAdvice(r, r.seat, seatBot[1 - i], r.bid);
+      assert.ok(p.sampleSize >= 40, 'comparable cell not thin');
+      assert.ok(p.evRegret >= 0, 'EV regret >= 0');
+      assert.equal(p.evVerdict === 'TAKE', p.bestEv > 0, 'EV verdict rule');
+      // brute force: enumerate comparable bids, recompute EV curve
+      const rows = comparableBids(seatBot[1 - i], r.size, r.ceiling, r.cost);
+      for (const c of p.curve) {
+        const wins = rows.filter((x) => x.bid === null || c.bid < x.bid || (c.bid === x.bid && r.seat === 1)).length;
+        assert.ok(Math.abs(c.pWin - wins / rows.length) < 1e-12, 'P(win) = enumeration');
+        assert.ok(Math.abs(c.ev - c.pWin * (c.bid - r.cost - r.opp)) < 1e-12, 'EV formula');
+      }
+      const argmax = p.curve.reduce((m, c) => (c.ev > m.ev ? c : m), { bid: null, ev: 0 });
+      assert.equal(p.bestBid, argmax.bid, 'best bid = EV argmax');
+      assert.ok(Math.abs(p.bestEv - argmax.ev) < 1e-12, 'best EV = argmax EV');
+      assert.ok(Math.abs(evOfBid(r.bid, r.seat, seatBot[1 - i], r) - p.evActual) < 1e-12, 'evOfBid agrees');
+    });
+  }
+}
+// Staging P(win)/EV numbers shown in screenshots 1-2 (seed 34).
+const priced1 = adv1.map((r, i) => priceAdvice(r, r.seat, i === 0 ? 'marge' : 'taktik-v2', r.bid));
+assert.equal(priced1[0].pWinActual, 1); assert.equal(priced1[0].evActual, -6);
+assert.equal(priced1[0].bestBid, null); assert.equal(priced1[0].evRegret, 6);
+assert.ok(Math.abs(priced1[1].pWinActual - 52 / 224) < 1e-12);
+assert.equal(priced1[1].bestBid, 15);
+assert.ok(Math.abs(priced1[1].bestEv - 52 / 224) < 1e-12);
+const priced2 = adv2.map((r, i) => priceAdvice(r, r.seat, i === 0 ? 'taktik-v2' : 'marge', r.bid));
+assert.equal(Math.round(priced2[0].pWinActual * 100), 5);
+assert.equal(Math.round(priced2[1].pWinActual * 100), 67);
+// Compare EV regret: v2 leaves far less EV on the table than v1.
+assert.ok(cmp.yEvRegret < cmp.xEvRegret, 'v2 EV regret below v1');
+assert.equal(Math.round(cmp.xEvRegret), 1505);
+assert.equal(Math.round(cmp.yEvRegret), 956);
 console.log(`ALL TESTS PASS · ${duels} duels invariant-checked · nobody ${(nobodyRate * 100).toFixed(1)}% · league champion ${champ.name} ${champ.w}W ${champ.pts}pts avg ${champ.avg.toFixed(1)} · compare v2-v1 +${cmp.diff} (${cmp.perOpponent.map((r) => `${r.oppName} +${r.diff}`).join(', ')}) · profit-changed orders ${cmp.profitChangedOrders.length} (+${cmp.bidOnlyChanged} bid-only) · oracle regret v1 ${cmp.xRegret} -> v2 ${cmp.yRegret}`);

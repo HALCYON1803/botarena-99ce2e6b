@@ -6,6 +6,7 @@ import { runLeague, compareVersions, LEAGUE_SEEDS } from './league-and-compare.j
 import { exportDuelLogJson, importDuelLogJson, downloadDuelLog } from './duel-log-export-import.js';
 import { botPortraitSvg } from './bot-portraits.js';
 import { adviseEntry, duelRegret } from './capacity-advisor.js';
+import { priceAdvice, bidSample } from './win-probability.js';
 
 const q = new URLSearchParams(location.search);
 const state = {
@@ -103,19 +104,22 @@ const fmtShadow = (x) => x.toFixed(2).replace(/0$/, '');
 const regretTxt = (r) => r.regretKind === 'won-below-floor'
   ? `won below floor: −${r.regret} vs oracle`
   : r.regretKind === 'missed-margin' ? `missed margin −${r.regret}` : 'regret 0 ✓';
-function advisorPanel(log, legIndex, e, names) {
+const fmtEv = (x) => (x >= 0 ? '+' : '') + x.toFixed(1);
+function advisorPanel(log, legIndex, e, names, ids) {
   const rows = adviseEntry(log, legIndex, e);
-  const cell = (r, name) => `<div class="advcell seat${r.seat}">
-      <div class="advname">${name} · cap ${r.capBefore}</div>
+  const priced = rows.map((r, i) => priceAdvice(r, r.seat, ids[1 - i], r.bid));
+  const cell = (r, name, p) => `<div class="advcell seat${r.seat}">
+      <div class="advname">${name} · cap ${r.capBefore} before order</div>
       <div class="advnums"><span class="advshadow">${fmtShadow(r.shadow)}<small> pts/unit shadow</small></span>
       <span class="advfloor">floor bid <b>${r.floor}</b></span>
+      <span class="advpwin">P(win) <b>${Math.round(p.pWinActual * 100)}%</b><small> EV ${fmtEv(p.evActual)}</small></span>
       <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span></div>
-      <div class="advregret ${r.regret ? 'bad' : 'good'}">bid ${bidTxt(r.bid)} · ${regretTxt(r)}</div>
+      <div class="advregret ${r.regret ? 'bad' : 'good'}">bid ${bidTxt(r.bid)} · ${regretTxt(r)} · <span class="evbest">${p.bestBid === null ? 'no bid has EV&gt;0 — pass' : `EV-best bid ${p.bestBid} (EV ${fmtEv(p.bestEv)})`}</span></div>
     </div>`;
   return `<div class="advisor panel">
-    <div class="advhead"><span class="ptitle">CAPACITY ADVISOR · EXACT-DP ORACLE</span>
-    <span class="advformula">shadow=(V(cap)−V(cap−${e.size}))/${e.size} · floor=cost+ceil(V(cap)−V(cap−${e.size})) · V=best future profit at ceiling · oracle sees future orders — bots don't</span></div>
-    <div class="advgrid">${cell(rows[0], names[0])}${cell(rows[1], names[1])}</div>
+    <div class="advhead"><span class="ptitle">CAPACITY ADVISOR · EXACT-DP ORACLE + P(win) EV</span>
+    <span class="advformula">shadow=(V(cap)−V(cap−${e.size}))/${e.size} · floor=cost+ceil(opp) · EV=P(win)×(bid−cost−opp) · P(win) vs ${bidSample().samples.toLocaleString('en-US')} league bids</span></div>
+    <div class="advgrid">${cell(rows[0], names[0], priced[0])}${cell(rows[1], names[1], priced[1])}</div>
   </div>`;
 }
 function arenaScreen(log) {
@@ -147,7 +151,7 @@ function arenaScreen(log) {
      </div>
      ${botCard(B, 2, e.scoreAfter[1], e.capAfter[1])}
    </div>
-   ${advisorPanel(log, 0, e, [A.name, B.name])}
+   ${advisorPanel(log, 0, e, [A.name, B.name], [A.id, B.id])}
    <div class="bottomgrid">
      <div class="panel"><div class="ptitle">SCORE TRAJECTORY · leg 1</div>${trajectory(log, cur + 1)}
        <div class="dim">cyan Seat 1 ${A.name} ${e.scoreAfter[0]} · amber Seat 2 ${B.name} ${e.scoreAfter[1]} · full duel ${log.totalA}–${log.totalB}</div></div>
@@ -193,8 +197,9 @@ function replayScreen(log) {
        ${(() => { const rows = adviseEntry(log, e.leg - 1, e);
          const ra = duelRegret(log, log.botAId), rb = duelRegret(log, log.botBId);
          return `<div class="whyadvisor"><div class="ptitle">CAPACITY ADVISOR · EXACT-DP ORACLE (sees remaining orders — bots don't)</div>
-         ${rows.map((r, i) => `<div class="whyadvrow"><b>${botById(seatBot[i]).name}</b> shadow <b>${fmtShadow(r.shadow)}</b> pts/unit · floor <b>${r.floor}</b> · <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span> · bid ${bidTxt(r.bid)} · <span class="${r.regret ? 'bad' : 'good'}">${regretTxt(r)}</span></div>`).join('')}
-         <div class="regretposter">ORACLE REGRET · 2 legs · ${botById(log.botAId).name} <b>${ra.total}</b> vs ${botById(log.botBId).name} <b>${rb.total}</b> <small>(below-floor ${ra.belowFloor}/${rb.belowFloor} + missed ${ra.missed}/${rb.missed})</small></div></div>`; })()}
+         ${rows.map((r, i) => { const p = priceAdvice(r, r.seat, seatBot[1 - i], r.bid);
+           return `<div class="whyadvrow"><b>${botById(seatBot[i]).name}</b> cap ${r.capBefore} · shadow <b>${fmtShadow(r.shadow)}</b> · floor <b>${r.floor}</b> <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span> · bid ${bidTxt(r.bid)} · P(win) <b>${Math.round(p.pWinActual * 100)}%</b> EV <b>${fmtEv(p.evActual)}</b>${p.bestBid === null ? ' · no EV&gt;0' : ` · best ${p.bestBid} (${fmtEv(p.bestEv)})`} · <span class="${r.regret ? 'bad' : 'good'}">${r.regretKind === 'missed-margin' ? `missed −${r.regret}` : r.regretKind === 'won-below-floor' ? `below −${r.regret}` : 'regret 0 ✓'}</span></div>`; }).join('')}
+         <div class="regretposter">ORACLE REGRET · 2 legs · ${botById(log.botAId).name} <b>${ra.total}</b> vs ${botById(log.botBId).name} <b>${rb.total}</b> <small>(below ${ra.belowFloor}/${rb.belowFloor} + missed ${ra.missed}/${rb.missed})</small></div></div>`; })()}
        <div class="dueltotal">TOTAL ${botById(log.botAId).name} <b>${log.totalA}–${log.totalB}</b> ${botById(log.botBId).name} · <span class="win">${log.result === 'draw' ? 'DRAW' : botById(log.result === 'A' ? log.botAId : log.botBId).name + ' WINS'}</span></div>
        <div class="dim">leg1 ${log.legs[0].legScore[0]}–${log.legs[0].legScore[1]} + leg2 (swapped) ${log.legs[1].legScore[1]}–${log.legs[1].legScore[0]} = ${log.totalA}–${log.totalB}</div>
      </div>
@@ -241,7 +246,7 @@ function compareScreen(log) {
      <div class="vsbots">${botPortraitSvg('taktik-v1', 72)}<div><b class="cyan">Taktik v1</b><small>fixed markup cost+3, cap guard</small><div class="scoreposter">${c.xScore}</div></div>
      <div class="diffposter">v2 − v1<br><b class="${c.diff >= 0 ? 'win' : 'lose'}">${c.diff >= 0 ? '+' : ''}${c.diff} pts</b><small>${c.yPts} vs ${c.xPts} league pts</small></div>
      <div><b class="amber">Taktik v2</b><small>markup by size + endgame dump</small><div class="scoreposter">${c.yScore}</div></div>${botPortraitSvg('taktik-v2', 72)}</div>
-     <div class="dim">same 3 opponents · same seeds ${c.seeds.join(', ')} · both seat orders · <b>${c.profitChangedOrders.length} orders with profit changed</b> (Δ≠0 of 540; +${c.bidOnlyChanged} bid-only, profit same) · exact-DP oracle regret v1 <b>${c.xRegret}</b> → v2 <b>${c.yRegret}</b> (${c.yRegret - c.xRegret})</div>
+     <div class="dim">same 3 opponents · same seeds ${c.seeds.join(', ')} · both seat orders · <b>${c.profitChangedOrders.length} orders with profit changed</b> (Δ≠0 of 540; +${c.bidOnlyChanged} bid-only, profit same) · exact-DP oracle regret v1 <b>${c.xRegret}</b> → v2 <b>${c.yRegret}</b> (${c.yRegret - c.xRegret}) · P(win) EV regret v1 <b>${c.xEvRegret.toFixed(0)}</b> → v2 <b>${c.yEvRegret.toFixed(0)}</b> (${(c.yEvRegret - c.xEvRegret).toFixed(0)})</div>
    </div>
    <div class="comparegrid">
     <table class="leaguetable panel"><tr><th>OPPONENT</th><th>v1 W-D-L</th><th>v1 SCORE</th><th>v2 W-D-L</th><th>v2 SCORE</th><th>DIFF</th></tr>
