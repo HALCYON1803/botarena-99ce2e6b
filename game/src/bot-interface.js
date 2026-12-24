@@ -19,7 +19,7 @@ export const BOT_INTERFACE_DOC = [
   '}',
 ].join('\n');
 
-// The 8 reference bots, balanced against each other on the league seeds:
+// The 9 reference bots, balanced against each other on the league seeds:
 // no bot is winless, the champion wins about half its duels (not nearly
 // all), and the champion also has the highest average score. Sprint is the
 // volume sprinter (cost+1 on small orders only, capacity guard), Geizhals
@@ -62,5 +62,19 @@ export const BOTS = [
     } },
   { id: 'endspurt', name: 'Endspurt', color: '#fb923c', tactic: 'Dear bids early (ceiling-3), storms the last 10 orders at cost+3.', chips: ['hoard 20', 'storm last 10'],
     bid: (s) => (s.ordersLeft > 10 ? clampBid(s, s.ceiling - 3) : clampBid(s, s.cost + 3)) },
+  // Reserve: capacity is currency, so it refuses to spend its last 10 units
+  // early unless the order is both big (size>=3) and fat (headroom>=8) —
+  // the orders whose shadow price is worth paying. Thin orders
+  // (headroom<5) are passed until the last 6, when leftover capacity is
+  // about to expire; then it bids cost+2 and dumps the tank.
+  { id: 'reserve', name: 'Reserve', color: '#e2e8f0', tactic: 'Holds its last 10 capacity for big fat orders, passes thin headroom, dumps late.', chips: ['holds 10 cap', 'big+fat early', 'headroom ≥ 5'],
+    bid: (s) => {
+      const headroom = s.ceiling - s.cost;
+      if (s.ordersLeft > 12 && s.capacityLeft <= 10 && !(s.size >= 3 && headroom >= 8)) return null;
+      if (headroom < 5 && s.ordersLeft > 6) return null;
+      let markup = headroom >= 10 ? 2 : 3;
+      if (s.ordersLeft <= 8) markup = 2; // spend the reserve before it expires
+      return clampBid(s, s.cost + markup);
+    } },
 ];
 export const botById = (id) => BOTS.find((b) => b.id === id) || BOTS[0];

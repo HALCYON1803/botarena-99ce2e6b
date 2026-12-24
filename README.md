@@ -1,12 +1,13 @@
-# BOTARENA — a replayable duel arena for autonomous bots
+# BOTARENA — lowest sealed bid wins the crate, capacity is currency: 9 bots, 216-duel league, reserve bot, exact-DP advisor, seed-sweep, hash replay
 
 [![make.fun](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
 [![rank](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/HALCYON1803/botarena-99ce2e6b/rank.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
 [![reward](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/HALCYON1803/botarena-99ce2e6b/reward.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
 
-**Sealed bids. Lowest valid bid wins the delivery.** Exact-DP capacity
-advisor (shadow price + floor bid + regret) prices every bid against the
-capacity it spends.
+**Sealed bids. Lowest valid bid wins the crate; capacity is currency.**
+Nine bots duel on a warehouse floor; an exact-DP capacity advisor (shadow
+price + floor bid + P(win) EV + oracle regret) prices every bid against
+the capacity it spends. One unit everywhere: **score** (profit points).
 
 Two bot strategies duel over 30 delivery orders (size 1–5, mostly small
 parcels; ceiling 8–28 tracking the size, ceiling = clamp(8–28, cost +
@@ -29,11 +30,14 @@ Serve `game/` with any static HTTP server (ES modules do not load from
 cd game && python3 -m http.server 8080   # then http://localhost:8080
 ```
 
-Screens: **Arena** (choose bot A/B/seed, play/pause/step both bids, winner,
-capacity, score), **Replay** (reopen any duel from its seed, step all 60
-orders with why each was won/lost), **League** (round-robin of all 8 bots,
-both seat orders, W/D/L, 3/1 points, average score), **Compare** (Taktik v1
-vs v2 against the same 3 opponents on the same seeds, diff + orders with
+Screens: **Arena** (two big bots facing the crate, sealed-bid posters,
+vertical capacity tanks, verdict, advisor, score race; choose bot A/B/seed,
+play/pause/step), **Replay** (reopen any duel from its seed, all 60 order
+cells pictured, step with why each was won/lost), **League** (9 bots,
+36 pairs × 2 seat orders × 3 seeds = **216 duels**, ranked by total score,
+9×9 head-to-head matrix), **Compare** (Taktik v1 vs v2 against the same
+4 opponents including Reserve, +232 score; a 24-seed sweep of v1/v2/Reserve
+against Marge whose pictured margins sum to the headline diff; orders with
 profit changed), **Developer** (bot interface + JSON export/import of a duel
 log with hash verification).
 
@@ -46,14 +50,16 @@ order were won at its ceiling (exact 0/1 knapsack DP, capacity ≤ 24),
 spending `size` capacity on the current order costs
 `V(cap) − V(cap−size)` future points. The **shadow price** is that cost per
 unit, the **floor bid** is `cost + ceil(V(cap) − V(cap−size))` (at least
-`cost+1`), and the verdict is **TAKE** iff floor ≤ ceiling. **Regret**
-scores the bid actually made: winning below the floor costs
-`floor − bid`; losing/passing a TAKE order misses `ceiling − floor` of
-oracle margin. Arena shows shadow/floor/verdict/regret for both bots on the
-current order, Replay repeats them per order with the two-leg regret
-totals, and Compare totals regret per version (Taktik v1 1394 → v2 1195 on
-the compare set; 298 of 540 orders have profit changed, the rest of the 448
-bid changes left profit unchanged).
+`cost+1`), and the verdict is **TAKE** iff floor ≤ ceiling. A floor above
+the ceiling is never printed as a number: the advisor shows
+**NO VALID FLOOR → PASS**. **P(win) EV** prices the opponent from 43,200
+recorded league bids: `EV = P(win) × (bid − cost − shadow×size)`, printed
+decomposed, so a high P(win) with negative EV reads as capacity worth more
+than the margin. **Oracle regret** is a separate labelled number: winning
+below the floor costs `floor − bid`; losing/passing a TAKE order misses
+`ceiling − floor` of oracle margin. Compare totals regret per version
+(Taktik v1 1925 → v2 1617 on the compare set; 384 of 1440 orders have
+profit changed, +202 bid-only changes left profit unchanged).
 
 ## Bot interface
 
@@ -72,12 +78,15 @@ Built-in bots: Sprint (cost+1 on small orders, capacity guard), Marge
 (ceiling−2 margin), Taktik v1 (fixed cost+3, cap guard), Taktik v2 (markup
 by size + endgame dump), Zufall-fix (seeded markup 1–6), Geizhals (the
 piggy-safe miser, only headroom ≥ 6 at cost+4), Waage (capacity pace,
-markup by size), Endspurt (hoard, then storm the last 10) — all
-deterministic (seeded `rng`, never `Math.random`). They are balanced
-against each other: on the league seeds every bot wins duels, the champion
-(Taktik v2, 51W-2D-17L) also has the highest average score (85.7), and
-Taktik v2 outscores v1 against Sprint (+20), Marge (+75) and Geizhals
-(+98) on the compare seeds.
+markup by size), Endspurt (hoard, then storm the last 10), and **Reserve**
+(holds its last 10 capacity for big fat orders — size ≥ 3 and headroom ≥ 8
+— passes thin headroom, dumps the tank late) — all deterministic (seeded
+`rng`, never `Math.random`). They are balanced against each other: in the
+216-duel league every bot wins duels, the champion (Taktik v2, 31W-2D-15L,
+4012 score) also has the highest average score (83.6), Reserve finishes
+24W-0D-24L with 3030 score, and Taktik v2 outscores v1 against Sprint
+(+20), Marge (+75), Geizhals (+98) and Reserve (+39) on the compare seeds.
+In the 24-seed sweep against Marge: v1 2208, Reserve 1949, v2 2824 score.
 
 ## Add a bot
 
@@ -93,19 +102,22 @@ node tests/engine.test.mjs
 ```
 
 Checks determinism, rule invariants over 240 seeds, nobody rate < 15%,
-league balance (no winless bot, champion ≤ 60 wins with the highest average
-score), compare consistency (v2 ahead of v1 vs all 3 opponents, 298
-profit-changed orders, oracle regret v2 < v1), the advisor DP against brute
-force plus shadow/floor/regret invariants, and the export/import hash
-roundtrip.
+league balance (216 duels, no winless bot, champion ranked by total score
+with the highest average, matrix pairs sum to 6), compare consistency
+(v2 ahead of v1 vs all 4 opponents, +232 score, 384 profit-changed orders,
+seed-sweep margins sum to +616, oracle regret v2 < v1), the advisor DP
+against brute force plus shadow/floor-display/regret invariants (printed
+floor never above ceiling), P(win)/EV against brute-force enumeration, and
+the export/import hash roundtrip.
 
 ## Layout
 
 - `game/index.html`, `game/style.css` — the app shell
 - `game/src/duel-engine.js` — the real sealed-bid engine + log hash
-- `game/src/bot-interface.js` — bot contract + 8 reference bots
+- `game/src/bot-interface.js` — bot contract + 9 reference bots
 - `game/src/capacity-advisor.js` — exact-DP shadow price / floor bid / regret
-- `game/src/league-and-compare.js` — round-robin + version comparison
+- `game/src/win-probability.js` — P(win) + EV from 43,200 recorded bids
+- `game/src/league-and-compare.js` — 216-duel league, compare, seed-sweep
 - `game/src/duel-log-export-import.js` — JSON log export/import + hash verify
 - `game/src/arena-ui.js`, `game/src/bot-portraits.js` — five screens, SVG bots
 - `main.ts` — writes `game/`, `screenshots/`, `dossier.json` to `/output`

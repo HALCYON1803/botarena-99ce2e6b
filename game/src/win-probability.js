@@ -2,8 +2,8 @@
 //
 // The exact-DP advisor (capacity-advisor.js) prices capacity: floor bid and
 // shadow price. It does not price the opponent. This module does: it plays
-// the real league (every ordered pair of the 8 bots, the 5 league seeds,
-// both legs of every duel = 280 duels, 33,600 seat-bids) and records every
+// every ordered pair of the 9 bots on 5 sample seeds
+// (both legs of every duel = 360 duels, 43,200 seat-bids) and records every
 // valid bid each bot actually made, keyed by order size and headroom
 // (ceiling - cost) bucket. For a candidate bid against a named opponent:
 //
@@ -24,8 +24,8 @@
 import { runDuel } from './duel-engine.js';
 import { BOTS } from './bot-interface.js';
 
-// Same seed set as the league screen (league-and-compare.js LEAGUE_SEEDS),
-// so the distribution the advisor quotes is the league on shot 3.
+// Sample seeds for the bid distribution (the league screen itself runs
+// 3 of these seeds as 216 duels; the advisor quotes the wider sample).
 export const SAMPLE_SEEDS = [11, 42, 77, 101, 2026];
 const headroomBucket = (headroom) => Math.floor(Math.max(0, headroom) / 6);
 
@@ -91,6 +91,12 @@ export function priceAdvice(advice, seat, oppBotId, actualBid) {
   const rows = comparableBids(oppBotId, advice.size, advice.ceiling, advice.cost);
   let bestBid = null, bestEv = 0;
   const curve = [];
+  // No capacity for this order -> no bid exists to price: EV-best is pass,
+  // never a bid the bot could not legally make.
+  if (!advice.affordable) {
+    return { seat, oppBotId, sampleSize: rows.length, curve, pWinActual: 0,
+      evActual: 0, bestBid: null, bestEv: 0, evVerdict: 'PASS', evRegret: 0 };
+  }
   for (let bid = advice.cost + 1; bid <= advice.ceiling; bid++) {
     const p = pWin(bid, seat, oppBotId, advice.size, advice.ceiling, advice.cost);
     const ev = p * (bid - advice.cost - advice.opp);

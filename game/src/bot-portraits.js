@@ -10,6 +10,7 @@ const P = {
   'geizhals':  { body: '#a16207', dark: '#713f12', trim: '#fde047', shape: 'safe',  acc: 'coin',   eye: 'narrow',mouth: 'smirk', feet: 'boots' },
   'waage':     { body: '#1d4ed8', dark: '#1e3a8a', trim: '#93c5fd', shape: 'round', acc: 'scale',  eye: 'round', mouth: 'flat',  feet: 'boots' },
   'endspurt':  { body: '#c2410c', dark: '#7c2d12', trim: '#fdba74', shape: 'box',   acc: 'rocket', eye: 'flame', mouth: 'grin',  feet: 'wheels' },
+  'reserve':   { body: '#334155', dark: '#0f172a', trim: '#f8fafc', shape: 'tank',  acc: 'gauge',  eye: 'narrow',mouth: 'flat',  feet: 'boots' },
 };
 function headPath(shape) {
   if (shape === 'round') return '<ellipse cx="60" cy="52" rx="34" ry="30"/>';
@@ -71,9 +72,29 @@ function safeBody(p) {
     + `<path d="M94 88 q20 -16 14 -38" fill="none" stroke="${p.trim}" stroke-width="10" stroke-linecap="round"/>`
     + `<g transform="rotate(14 108 42)"><rect x="94" y="30" width="28" height="20" rx="3" fill="#fdf6e3" stroke="#b39b5e" stroke-width="3"/><path d="M94 32 l14 11 l14 -11" fill="none" stroke="#b39b5e" stroke-width="3"/></g>`;
 }
+function tankBody(p) {
+  // Reserve: a walking capacity tank — domed cylinder, a vertical gauge
+  // window with lit pips (the capacity it refuses to spend), a red reserve
+  // band, padlock on the valve, hose arm raised holding the envelope.
+  const pips = [0, 1, 2, 3, 4, 5].map((i) =>
+    `<rect x="82" y="${118 - i * 11}" width="12" height="8" rx="2" fill="${i < 4 ? '#4ade80' : '#1e293b'}" stroke="#0f172a" stroke-width="1.5"/>`).join('');
+  return `<path d="M34 44 a26 26 0 0 1 52 0 l0 88 a10 10 0 0 1 -10 10 l-32 0 a10 10 0 0 1 -10 -10 Z" fill="${p.body}" stroke="${p.trim}" stroke-width="4"/>`
+    + `<polygon points="40,34 54,26 46,136 36,132" fill="rgba(255,255,255,.18)"/>`
+    + `<rect x="32" y="96" width="56" height="12" fill="#dc2626"/>`
+    + `<text x="60" y="106" font-size="9.5" font-weight="900" letter-spacing="1" text-anchor="middle" fill="#fff">RESERVE</text>`
+    + `<circle cx="48" cy="56" r="9" fill="#0b1626" stroke="${p.trim}" stroke-width="3"/><circle cx="72" cy="56" r="9" fill="#0b1626" stroke="${p.trim}" stroke-width="3"/>`
+    + `<path d="M41 53 h14 M65 53 h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`
+    + `<rect x="50" y="72" width="20" height="6" rx="3" fill="#fff"/>`
+    + `<rect x="79" y="44" width="18" height="86" rx="6" fill="#0b1626" stroke="${p.trim}" stroke-width="3"/>${pips}`
+    + `<circle cx="60" cy="122" r="9" fill="#facc15" stroke="#92400e" stroke-width="3"/><rect x="56" y="119" width="8" height="8" rx="2" fill="#92400e"/><path d="M55 119 a5 5 0 0 1 10 0" fill="none" stroke="#92400e" stroke-width="3"/>`
+    + `<rect x="54" y="8" width="12" height="14" rx="3" fill="${p.dark}" stroke="${p.trim}" stroke-width="3"/><circle cx="60" cy="8" r="7" fill="none" stroke="#dc2626" stroke-width="4"/>`
+    + `<path d="M34 92 q-22 10 -18 34" fill="none" stroke="${p.trim}" stroke-width="10" stroke-linecap="round"/>`
+    + `<path d="M92 84 q20 -14 16 -40" fill="none" stroke="${p.trim}" stroke-width="10" stroke-linecap="round"/>`
+    + `<g transform="rotate(14 106 36)"><rect x="90" y="24" width="32" height="22" rx="3" fill="#fdf6e3" stroke="#b39b5e" stroke-width="3"/><path d="M90 26 l16 12 l16 -12" fill="none" stroke="#b39b5e" stroke-width="3"/><circle cx="106" cy="37" r="5" fill="#dc2626"/></g>`;
+}
 export function botPortraitSvg(botId, size = 150) {
   const p = P[botId] || P['taktik-v1'];
-  const inner = p.shape === 'safe' ? safeBody(p)
+  const inner = p.shape === 'safe' ? safeBody(p) : p.shape === 'tank' ? tankBody(p)
     : `<path d="M34 96 q-22 14 -16 38" fill="none" stroke="${p.trim}" stroke-width="11" stroke-linecap="round"/>`
       + `<circle cx="17" cy="138" r="8" fill="${p.dark}" stroke="${p.trim}" stroke-width="3"/>`
       // raised bidding arm holding the sealed envelope

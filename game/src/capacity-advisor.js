@@ -54,9 +54,17 @@ export function adviseOrder(orders, index, capBefore, table = valueTable(orders)
   const shadow = affordable ? opp / o.size : 0;
   const floor = o.cost + Math.max(1, Math.ceil(opp));
   const verdict = affordable && floor <= o.ceiling ? 'TAKE' : 'PASS';
+  // Display contract: a floor above the ceiling is not a bid anyone can
+  // make, so the UI must never print it as a number next to that ceiling.
+  // floorDisplay is the floor only when it is a valid bid (<= ceiling);
+  // otherwise null and the label says NO VALID FLOOR -> PASS. The raw
+  // floor stays internal for regret arithmetic.
+  const floorDisplay = affordable && floor <= o.ceiling ? floor : null;
   return {
     index, size: o.size, ceiling: o.ceiling, cost: o.cost, capBefore,
-    affordable, futureKeep, futureSpend, opp, shadow, floor, verdict,
+    affordable, futureKeep, futureSpend, opp, shadow, floor, floorDisplay,
+    floorLabel: floorDisplay === null ? 'NO VALID FLOOR → PASS' : `floor ${floorDisplay} ≤ ceiling ${o.ceiling}`,
+    verdict,
     // oracle surplus of winning at the ceiling instead of passing
     surplus: o.ceiling - floor,
   };
