@@ -74,9 +74,11 @@ order 1: validity is recomputed against the new capacity path, so later
 winners flip when capacity is spent or saved earlier. It reports the new
 duel total, the profit swing, how many winners changed and the first
 flipped order. `bestFork(log)` tries every order/seat/bid and headlines
-the largest swing. Staging duel (Orakel vs Blitz, seed 12, hash D5BDD0A2):
-the duel draws 78–78; forking leg 1 order 14 (Blitz PASS → 10) makes it
-84–90 with 5 winners flipped.
+the largest swing. Staging duel (Orakel vs Endspurt, seed 19661, hash
+B9D3DD19): leg 1 order 17 is tied 28–28 with bids 22 vs 21 and both
+advisor cells at TAKE (floor 18 ≤ ceiling 24); the duel ends 71–72 and
+forking that same order (Orakel 22 → 21, tie priority) makes it 79–63
+with 2 winners flipped.
 
 ## Bot interface
 
@@ -125,7 +127,7 @@ node tests/engine.test.mjs
 ```
 
 Checks determinism, rule invariants over 240 seeds, nobody rate < 15%,
-fork-any-bid invariants + staging flip (78–78 → 84–90), league balance
+fork-any-bid invariants + staging flip (71–72 → 79–63), league balance
 (792 duels, no winless bot, pts = 3W+D, champion Orakel 286 pts, matrix
 pairs sum to 12, knockout champion/final), compare consistency
 (v2 ahead of v1 vs all 3 opponents, +193 score, 298 profit-changed orders,

@@ -796,3 +796,73 @@ section.league{background:linear-gradient(160deg,#7c3aed,#5b21b6 55%,#2e1065)}
 
 .forkcontrols input{width:52px}
 .forkcontrols input::-webkit-inner-spin-button{opacity:0;width:0}
+
+/* ===== session 9: hard fixes from parent full-size review =====
+   (1) padding >= 12px on every edge, no text touching or clipped by the
+   frame on any shot — seat 2's tank/score used to overflow the right
+   edge because the bot body could not shrink inside its grid column.
+   (2) league pts-vs-avg note under the table, rows compressed to fit. */
+#app{padding:12px 14px}
+section.replay,section.league,section.compare,section.dev{padding:12px}
+.stage7{grid-template-columns:284px 1fr 284px;gap:12px}
+.bot8{padding:4px 12px;min-width:0}
+.bot7-main{flex:1;min-width:0}
+.bot7-head{gap:6px}
+.bot7-head>div{min-width:0}
+.scoreposter7{flex:none;padding-right:2px}
+.tankv{flex:none}
+.bot8 .chips{justify-content:flex-start}
+.bot8.seat2 .chips{justify-content:flex-end}
+.bot8 .chips span{white-space:normal;text-align:center}
+.leagueleft8{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ptsnote9{background:rgba(255,253,244,.96);border:2px solid #a78bfa;border-radius:12px;
+ padding:7px 14px;font-size:13.5px;font-weight:700;line-height:1.35;color:#3b2d5c}
+.ptsnote9 b{color:#6d28d9}
+.league8 td{padding:0.5px 8px}
+.league8 .botcell svg{width:22px;height:31px}
+.kopanel{padding:7px 14px}
+.champ{margin-bottom:8px}
+/* stage tracks must shrink: the centre column's min-content (crate row,
+   conveyor chips) used to push seat 2's tank off the right edge */
+.stage7>*{min-width:0}
+.center7{min-width:0}
+.shiplabel{margin:0 34px}
+.crate7 .craterow{gap:16px;flex-wrap:wrap}
+.nextorders{flex-wrap:wrap;white-space:normal}
+.verdict7{overflow-wrap:break-word}
+.seatlabel{white-space:nowrap;font-size:11.5px}
+.botname7{font-size:25px;white-space:nowrap}
+.tankv{width:54px}
+.tankv b small{font-size:10.5px;letter-spacing:.4px}
+.traj{height:36px}
+.scell{height:18px}
+/* league fit: pts note fully inside the frame with >= 12px to spare */
+.champ{padding:5px 16px}
+.champname{font-size:28px}
+.league8 th{padding:3px 8px}
+.league8 td{font-size:17px}
+.league8 .botcell svg{width:20px;height:28px}
+.matrix8 th,.matrix8 td{padding:1.6px 3px;font-size:13.5px}
+.kotie{font-size:13px;padding:1.8px 0}
+.ptsnote9{font-size:13px;padding:6px 14px}
+/* vertical fit: every panel border >= 12px from the bottom edge too */
+.traj{height:32px}
+.advpanel7{padding:5px 14px 6px}
+.flipbanner{padding:4px 12px}
+.rcell{padding:1px}
+.rcells{margin-bottom:5px}
+.forkpanel{padding:6px 14px}
+.replayhead{padding:5px 16px;margin-bottom:6px}
+.whybots{margin-bottom:7px}
+.ledger td,.ledger th{padding:4px 10px}
+.dueltotal{padding:6px}
+.league8 .botcell svg{width:19px;height:26px}
+.league8 .botcell{line-height:1.12}
+.league8 .botcell small{font-size:11px}
+.ptsnote9{line-height:1.3}
+.champ{margin-bottom:7px}
+.whybots svg{width:38px;height:53px}
+.why .verdict{font-size:14px;padding:6px 12px}
+.whyadvrow{line-height:1.3}
+.dueltotal{font-size:19px;padding:5px}
+.legbreak7{font-size:13px}

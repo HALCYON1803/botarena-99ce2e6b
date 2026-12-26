@@ -29,25 +29,28 @@ const nobodyRate = nobody / orderEntries;
 assert.ok(nobodyRate < 0.15, `nobody rate ${(nobodyRate * 100).toFixed(1)}% must be < 15%`);
 assert.ok(nobody > 0, 'some orders still go to nobody (rule is real)');
 
-// Staging duel shown in the screenshots: Orakel vs Blitz, seed 12
-// (arena leg 1 order 19: 31-30, bids 14 vs 12; replay order 14: PASS-PASS,
-// the fork point; duel draws 78-78).
-const staging = runDuel(botById('orakel'), botById('blitz'), 12);
-assert.equal(staging.shortHash, 'D5BDD0A2');
-assert.equal(staging.totalA, 78);
-assert.equal(staging.totalB, 78);
-assert.deepEqual(staging.legs.map((l) => l.legScore), [[39, 39], [39, 39]]);
-assert.deepEqual(staging.legs[0].entries[18].scoreAfter, [31, 30], 'arena staging score');
+// Staging duel shown in the screenshots: Orakel vs Endspurt, seed 19661
+// (arena leg 1 order 17: tied 28-28, bids 22 vs 21, Endspurt wins the
+// crate; replay shows the same order, the fork point; duel ends 71-72).
+const staging = runDuel(botById('orakel'), botById('endspurt'), 19661);
+assert.equal(staging.shortHash, 'B9D3DD19');
+assert.equal(staging.totalA, 71);
+assert.equal(staging.totalB, 72);
+assert.deepEqual(staging.legs.map((l) => l.legScore), [[38, 35], [37, 33]]);
+assert.deepEqual(staging.legs[0].entries[16].scoreAfter, [28, 28], 'arena staging score');
+assert.deepEqual([staging.legs[0].entries[16].bid1, staging.legs[0].entries[16].bid2],
+  [22, 21], 'arena staging bids');
 const roundtrip = importDuelLogJson(exportDuelLogJson(staging));
 assert.equal(roundtrip.hash, staging.hash, 'export/import roundtrip hash');
-assert.throws(() => importDuelLogJson(exportDuelLogJson(staging).replace('"totalA": 78', '"totalA": 79')));
-// Fork-any-bid: best flip is leg 1 order 14, Blitz PASS -> 10, whole leg
-// re-refereed: total 78-78 -> 84-90, 5 winners flip, first at order 14.
+assert.throws(() => importDuelLogJson(exportDuelLogJson(staging).replace('"totalA": 71', '"totalA": 72')));
+// Fork-any-bid: best flip is the pictured order itself, leg 1 order 17,
+// Orakel 22 -> 21 (tie, Seat 1 priority), whole leg re-refereed:
+// total 71-72 -> 79-63, 2 winners flip, first at order 17.
 const fork = bestFork(staging);
 assert.deepEqual([fork.legIndex, fork.orderIndex, fork.seat, fork.oldBid, fork.newBid],
-  [0, 13, 2, null, 10], 'best fork identity pictured on shots 1-2');
+  [0, 16, 1, 22, 21], 'best fork identity pictured on shots 1-2');
 assert.deepEqual([fork.totalA, fork.totalB, fork.swing, fork.winnersChanged, fork.firstFlipIndex],
-  [84, 90, 12, 5, 13], 'fork totals/swing pictured on shots 1-2');
+  [79, 63, 8, 2, 16], 'fork totals/swing pictured on shots 1-2');
 assert.ok(fork.flipsWinner, 'fork flips the drawn duel');
 // Fork invariants on random duels: re-refereed leg is internally
 // consistent (capacity/score paths recompute) and totals add up.
@@ -157,22 +160,22 @@ for (let seed = 1; seed <= 80; seed++) {
     assert.equal(d.orders, 60, 'regret over both legs');
   }
 }
-// Staging advisor numbers shown in screenshots 1-2 (seed 12).
-// Arena order 19: both floors exceed the ceiling, so both cells print
-// NO VALID FLOOR -> PASS even though both bots bid (EV negative).
-const adv1 = adviseEntry(staging, 0, staging.legs[0].entries[18]);
-assert.equal(adv1[0].floorDisplay, null); assert.equal(adv1[0].verdict, 'PASS');
-assert.ok(Math.abs(adv1[0].shadow - 8 / 3) < 1e-12); assert.equal(adv1[0].opp, 8);
-assert.equal(adv1[0].regret, 0); assert.equal(adv1[0].regretKind, 'clean-pass');
-assert.equal(adv1[1].floorDisplay, null); assert.equal(adv1[1].verdict, 'PASS');
-assert.ok(Math.abs(adv1[1].shadow - 7 / 3) < 1e-12); assert.equal(adv1[1].opp, 7);
-assert.equal(adv1[1].regret, 4); assert.equal(adv1[1].regretKind, 'won-below-floor');
-// Replay order 14 (fork point): PASS-PASS, clean pass for both.
-const adv2 = adviseEntry(staging, 0, staging.legs[0].entries[13]);
-assert.deepEqual(adv2.map((r) => [r.floorDisplay, r.verdict, r.regret]),
-  [[null, 'PASS', 0], [null, 'PASS', 0]]);
-assert.equal(duelRegret(staging, 'orakel').total, 158);
-assert.equal(duelRegret(staging, 'blitz').total, 208);
+// Staging advisor numbers shown in screenshots 1-2 (seed 19661).
+// Arena/replay order 17: cap before 14 vs 14, both floors are valid
+// (18 <= ceiling 24) and both verdicts TAKE — matching both actual bids.
+// Winner Endspurt bid 21 at/above its floor (regret 0); Orakel bid 22
+// and lost, missed margin regret 6. Tank after the order: 14 vs 10.
+const adv1 = adviseEntry(staging, 0, staging.legs[0].entries[16]);
+assert.deepEqual(adv1.map((r) => r.capBefore), [14, 14], 'advisor cap is before the order');
+assert.deepEqual(staging.legs[0].entries[16].capAfter, [14, 10], 'tank after the order');
+assert.equal(adv1[0].floorDisplay, 18); assert.equal(adv1[0].verdict, 'TAKE');
+assert.ok(Math.abs(adv1[0].shadow - 1.5) < 1e-12); assert.equal(adv1[0].opp, 6);
+assert.equal(adv1[0].regret, 6); assert.equal(adv1[0].regretKind, 'missed-margin');
+assert.equal(adv1[1].floorDisplay, 18); assert.equal(adv1[1].verdict, 'TAKE');
+assert.ok(Math.abs(adv1[1].shadow - 1.5) < 1e-12); assert.equal(adv1[1].opp, 6);
+assert.equal(adv1[1].regret, 0); assert.equal(adv1[1].regretKind, 'clean-win');
+assert.equal(duelRegret(staging, 'orakel').total, 69);
+assert.equal(duelRegret(staging, 'endspurt').total, 225);
 // Compare audit: headline count is profit-changed only, regret v2 < v1.
 assert.ok(cmp.profitChangedOrders.every((o) => o.delta !== 0), 'profit-changed delta != 0');
 assert.equal(cmp.profitChangedOrders.length + cmp.bidOnlyChanged, cmp.changedOrders.length);
@@ -236,18 +239,17 @@ for (let seed = 1; seed <= 40; seed++) {
     });
   }
 }
-// Staging P(win)/EV numbers shown in screenshot 1 (seed 12, order 19):
-// both bids have high P(win) but negative EV — capacity worth opp eats
-// the margin, so EV-best is pass for both.
-const priced1 = adv1.map((r, i) => priceAdvice(r, r.seat, i === 0 ? 'blitz' : 'orakel', r.bid));
-assert.equal(Math.round(priced1[0].pWinActual * 100), 75);
-assert.ok(Math.abs(priced1[0].evActual - -2.25) < 1e-12, 'EV = 0.75x(14-9-8)');
-assert.equal(priced1[0].bestBid, null);
-assert.equal(Math.round(priced1[1].pWinActual * 100), 85);
-assert.ok(Math.abs(priced1[1].evActual - (priced1[1].pWinActual * (12 - 9 - 7))) < 1e-12);
-assert.equal(priced1[1].bestBid, null);
+// Staging P(win)/EV numbers shown in screenshot 1 (seed 19661, order 17):
+// both bids are EV-positive TAKEs against the recorded-bid sample.
+const priced1 = adv1.map((r, i) => priceAdvice(r, r.seat, i === 0 ? 'endspurt' : 'orakel', r.bid));
+assert.equal(Math.round(priced1[0].pWinActual * 100), 100);
+assert.ok(Math.abs(priced1[0].evActual - 4) < 1e-12, 'EV = 1.00x(22-12-6)');
+assert.equal(priced1[0].bestBid, 23);
+assert.equal(Math.round(priced1[1].pWinActual * 100), 28);
+assert.ok(Math.abs(priced1[1].evActual - (priced1[1].pWinActual * (21 - 12 - 6))) < 1e-12);
+assert.equal(priced1[1].bestBid, 24);
 // Compare EV regret: v2 leaves far less EV on the table than v1.
 assert.ok(cmp.yEvRegret < cmp.xEvRegret, 'v2 EV regret below v1');
 assert.equal(Math.round(cmp.xEvRegret), 1251);
 assert.equal(Math.round(cmp.yEvRegret), 762);
-console.log(`ALL TESTS PASS · ${duels} duels invariant-checked · nobody ${(nobodyRate * 100).toFixed(1)}% · league 792 duels champion ${champ.name} ${champ.w}W ${champ.pts} pts avg ${champ.avg.toFixed(1)} · knockout champion ${ko.champion.name} · fork 78-78 -> ${fork.totalA}-${fork.totalB} · compare v2-v1 +${cmp.diff} score (${cmp.perOpponent.map((r) => `${r.oppName} +${r.diff}`).join(', ')}) · seed-sweep +${sweep.diff} over 24 seeds · profit-changed orders ${cmp.profitChangedOrders.length} (+${cmp.bidOnlyChanged} bid-only) · oracle regret v1 ${cmp.xRegret} -> v2 ${cmp.yRegret}`);
+console.log(`ALL TESTS PASS · ${duels} duels invariant-checked · nobody ${(nobodyRate * 100).toFixed(1)}% · league 792 duels champion ${champ.name} ${champ.w}W ${champ.pts} pts avg ${champ.avg.toFixed(1)} · knockout champion ${ko.champion.name} · fork 71-72 -> ${fork.totalA}-${fork.totalB} · compare v2-v1 +${cmp.diff} score (${cmp.perOpponent.map((r) => `${r.oppName} +${r.diff}`).join(', ')}) · seed-sweep +${sweep.diff} over 24 seeds · profit-changed orders ${cmp.profitChangedOrders.length} (+${cmp.bidOnlyChanged} bid-only) · oracle regret v1 ${cmp.xRegret} -> v2 ${cmp.yRegret}`);

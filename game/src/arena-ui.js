@@ -11,10 +11,12 @@ import { priceAdvice, bidSample } from './win-probability.js';
 const q = new URLSearchParams(location.search);
 const state = {
   screen: { 1: 'arena', 2: 'replay', 3: 'league', 4: 'compare' }[q.get('shot')] || 'arena',
-  // Staging duel (real engine): Orakel vs Blitz, seed 12 — leg 1 order 19
-  // is 31-30, the duel draws 78-78, and one forked bid flips it (below).
-  botA: 'orakel', botB: 'blitz', seed: '12',
-  arenaStep: 19, replayStep: 13, playing: false, timer: null, imported: null, devMsg: '',
+  // Staging duel (real engine): Orakel vs Endspurt, seed 19661 — leg 1
+  // order 17 is tied 28-28, both advisor cells say TAKE (floor 18 <=
+  // ceiling 24) and both bots bid; the duel ends 71-72 and forking that
+  // same order (Orakel 22 -> 21, tie priority) flips it to 79-63.
+  botA: 'orakel', botB: 'endspurt', seed: '19661',
+  arenaStep: 17, replayStep: 16, playing: false, timer: null, imported: null, devMsg: '',
   fork: null, // {legIndex, orderIndex, seat, newBid} chosen in Replay
 };
 const $ = (s) => document.querySelector(s);
@@ -28,7 +30,7 @@ const pips = (n, total, cls) => Array.from({ length: total }, (_, i) => `<i clas
 const capTankV = (cap, cls) => `<div class="tankv" title="capacity ${cap}/24">
   <div class="tankv-pips">${Array.from({ length: 24 }, (_, i) =>
     `<i class="vpip ${23 - i < cap ? cls : 'off'}"></i>`).join('')}</div>
-  <b>${cap}<small>/24 cap</small></b></div>`;
+  <b>${cap}<small>/24 left</small></b></div>`;
 
 function header(log) {
   const tabs = [['arena', '1 ARENA'], ['replay', '2 REPLAY'], ['league', '3 LEAGUE'], ['compare', '4 COMPARE'], ['dev', '5 DEVELOPER']];
@@ -117,7 +119,7 @@ function advisorPanel(log, legIndex, e, names, ids) {
   // negative EV reads as "capacity worth opp eats the margin", and oracle
   // regret is a separate, labelled number — never folded into EV.
   const cell = (r, name, p) => `<div class="advcell adv7 seat${r.seat}">
-      <div class="adv7-top"><b>${name}</b><span>cap ${r.capBefore} · shadow <b>${fmtShadow(r.shadow)}</b>/unit</span>
+      <div class="adv7-top"><b>${name}</b><span>cap before order ${r.capBefore} · shadow <b>${fmtShadow(r.shadow)}</b>/unit</span>
       <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span></div>
       <div class="adv7-floor ${r.floorDisplay === null ? 'nofloor' : ''}">${r.floorDisplay === null
         ? 'NO VALID FLOOR → PASS'
@@ -127,7 +129,7 @@ function advisorPanel(log, legIndex, e, names, ids) {
     </div>`;
   return `<div class="advisor panel advpanel7">
     <div class="advhead"><span class="ptitle">CAPACITY ADVISOR · EXACT-DP ORACLE + P(win) EV</span>
-    <span class="advformula">EV = P(win)×(bid − cost − shadow×size) · P(win) vs ${bidSample().samples.toLocaleString('en-US')} recorded bids</span></div>
+    <span class="advformula">advisor reads cap BEFORE this order · EV = P(win)×(bid − cost − shadow×size) · P(win) vs ${bidSample().samples.toLocaleString('en-US')} recorded bids</span></div>
     <div class="advgrid">${cell(rows[0], names[0], priced[0])}${cell(rows[1], names[1], priced[1])}</div>
   </div>`;
 }
@@ -165,9 +167,9 @@ function arenaScreen(log) {
    ${flipBanner(log)}
    ${advisorPanel(log, 0, e, [A.name, B.name], [A.id, B.id])}
    <div class="bottom8">
-     <div class="panel traj8"><span class="ptitle">SCORE RACE · leg 1 to order ${cur + 1}</span>
+     <div class="panel traj8"><span class="ptitle">SCORE RACE · leg 1 #${cur + 1}</span>
        <span class="trajlabels"><b class="cyan">${A.name} ${e.scoreAfter[0]}</b> vs <b class="amber">${B.name} ${e.scoreAfter[1]}</b>
-       · tank ${e.capAfter[0]} vs ${e.capAfter[1]} · full duel ${log.totalA}–${log.totalB}</span>
+       · tank after ${e.capAfter[0]} vs ${e.capAfter[1]} · duel ${log.totalA}–${log.totalB}</span>
        ${trajectory(log, cur + 1)}</div>
      <div class="panel strip8">${strip60(log, 1, cur)}</div>
    </div>
@@ -235,7 +237,7 @@ function replayScreen(log) {
          const ra = duelRegret(log, log.botAId), rb = duelRegret(log, log.botBId);
          return `<div class="whyadvisor"><div class="ptitle">CAPACITY ADVISOR · EXACT-DP ORACLE (bots don't see future)</div>
          ${rows.map((r, i) => { const p = priceAdvice(r, r.seat, seatBot[1 - i], r.bid);
-           return `<div class="whyadvrow why7"><b>${botById(seatBot[i]).name}</b> cap ${r.capBefore} · shadow <b>${fmtShadow(r.shadow)}</b>/unit ·
+           return `<div class="whyadvrow why7"><b>${botById(seatBot[i]).name}</b> cap before order ${r.capBefore} · shadow <b>${fmtShadow(r.shadow)}</b>/unit ·
            <span class="${r.floorDisplay === null ? 'nofloor' : ''}">${r.floorDisplay === null ? 'NO VALID FLOOR → PASS' : `floor <b>${r.floorDisplay}</b> ≤ ceiling ${r.ceiling}`}</span>
            <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span><br>
            ${r.bid === null ? 'bid <b>PASS</b> · EV <b>0</b>' : `bid <b>${r.bid}</b> · P(win) <b>${Math.round(p.pWinActual * 100)}%</b> · EV = ${p.pWinActual.toFixed(2)}×(${r.bid}−${r.cost}−${r.opp}) = <b>${fmtEv(p.evActual)}</b>`}
@@ -250,6 +252,12 @@ function replayScreen(log) {
 function leagueScreen() {
   const { rows, matrix, seeds, totalDuels } = runLeague();
   const champ = rows[0];
+  // Why #2 on points can trail on average: pts count duel wins (3/1/0),
+  // avg is score per duel — Waage wins many cheap duels, Marge scores
+  // the most per duel but wins fewer of them. Numbers read off the rows.
+  const waage = rows.find((r) => r.id === 'waage');
+  const marge = rows.find((r) => r.id === 'marge');
+  const waageRank = rows.indexOf(waage) + 1, margeRank = rows.indexOf(marge) + 1;
   const ko = runKnockout(rows);
   const short = { sprint: 'Spr', marge: 'Mar', 'taktik-v1': 'Tkv1', 'taktik-v2': 'Tkv2', 'zufall-fix': 'Zuf', geizhals: 'Gei', waage: 'Waa', endspurt: 'End', reserve: 'Res', orakel: 'Ora', spiegel: 'Spi', blitz: 'Bli' };
   const tie = (t, label) => `<div class="kotie"><span class="kolabel">${label} · seed ${t.seed}</span>
@@ -262,11 +270,15 @@ function leagueScreen() {
      <div class="champscore">${champ.w}W ${champ.d}D ${champ.l}L · pts = 3×${champ.w}+${champ.d} = <b>${champ.pts}</b> · total ${champ.scoreSum} · avg ${champ.avg.toFixed(1)}/duel · knockout champion ${ko.champion.name}</div></div>
      <div class="dim right"><b class="leagueposter">${totalDuels}-duel league</b> · 12 bots · 47,520 orders<br>66 pairs × 2 seat orders × ${seeds.length} seeds (${seeds.join(', ')})<br>${rows[0].duels} duels per bot · W+D+L = ${rows[0].duels} ✓</div></div>
    <div class="leaguegrid8">
+   <div class="leagueleft8">
    <table class="leaguetable panel league8"><tr><th>#</th><th>BOT</th><th>W</th><th>D</th><th>L</th><th>PTS</th><th>TOTAL</th><th>AVG</th></tr>
    ${rows.map((r, i) => `<tr class="${i === 0 ? 'first' : ''}"><td>${i + 1}</td>
      <td class="botcell">${botPortraitSvg(r.id, 30)}<span><b style="color:${botById(r.id).color}">${r.name}</b><small>${botById(r.id).chips[0]}</small></span></td>
      <td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td class="ptscell">${r.pts}</td><td>${r.scoreSum}</td><td>${r.avg.toFixed(1)}</td></tr>`).join('')}
    </table>
+   <div class="ptsnote9">Why Waage #${waageRank} on pts, avg ${waage.avg.toFixed(1)}? <b>PTS count duel wins</b> (3/1/0):
+   Waage wins ${waage.w} cheap duels; Marge avg ${marge.avg.toFixed(1)} (most/duel) but only ${marge.w} wins → #${margeRank} pts.</div>
+   </div>
    <div class="leaguecol8">
    <div class="panel"><div class="ptitle">HEAD-TO-HEAD · duel wins of 12 (draw = ½) · 144 cells pictured</div>
    <table class="matrix matrix8"><tr><th></th>${BOTS.map((b) => `<th title="${b.name}">${short[b.id]}</th>`).join('')}</tr>
