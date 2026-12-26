@@ -117,7 +117,7 @@ export function compareVersions(idX, idY, opponentIds, seeds = COMPARE_SEEDS) {
         const myProfitX = ex.winnerBotId === X.id ? ex.profit : 0;
         const myProfitY = ey.winnerBotId === Y.id ? ey.profit : 0;
         if (myBidX !== myBidY || myProfitX !== myProfitY) {
-          changedOrders.push({ oppName: opp.name, seed, leg: leg + 1, index: i, size: ex.size, ceiling: ex.ceiling,
+          changedOrders.push({ oppId, oppName: opp.name, seed, leg: leg + 1, index: i, size: ex.size, ceiling: ex.ceiling,
             bidX: myBidX, bidY: myBidY, profitX: myProfitX, profitY: myProfitY, delta: myProfitY - myProfitX });
         }
       }

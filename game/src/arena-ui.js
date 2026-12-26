@@ -332,11 +332,13 @@ function leagueScreen() {
 }
 
 function devStrip(log) {
-  return `<div class="devstrip panel"><div class="ptitle">5 · DEVELOPER — BOT INTERFACE + DUEL LOG JSON</div>
-   <pre>${esc(BOT_INTERFACE_DOC)}</pre>
-   <div class="devbtns"><button id="export">⬇ Export JSON log</button>
-   <label class="filebtn">⬆ Import JSON log<input id="import" type="file" accept=".json" hidden></label>
-   <span class="dim">hash verify on import: <b class="hash">${log.shortHash}</b> ✓ ${esc(state.devMsg)}</span></div></div>`;
+  // Slim one-line strip on Compare: the full interface doc lives on tab 5;
+  // here only the signature + log buttons + hash, so Compare stays poster.
+  return `<div class="devstrip panel"><div class="ptitle">5 · DEVELOPER</div>
+   <code class="devsig">function myBot(visibleState) → bid | null · cost &lt; bid ≤ ceiling · log hash <b class="hash">${log.shortHash}</b> ✓</code>
+   <div class="devbtns"><button id="export">⬇ Export JSON</button>
+   <label class="filebtn">⬆ Import JSON<input id="import" type="file" accept=".json" hidden></label>
+   ${state.devMsg ? `<span class="dim">${esc(state.devMsg)}</span>` : ''}</div></div>`;
 }
 function compareScreen(log) {
   const c = compareVersions('taktik-v1', 'taktik-v2', ['sprint', 'marge', 'geizhals']);
@@ -359,7 +361,7 @@ function compareScreen(log) {
    <div class="panel sweep7"><div class="sweephead"><span class="ptitle">SEED-SWEEP vs MARGE · seeds 1–24 · v1 / v2 / Reserve</span>
      <span class="sweeptotals">v1 <b>${sw.xScore}</b> · Reserve <b>${sw.thirdScore}</b> · v2 <b>${sw.yScore}</b> score · Σ margins <b class="win">+${sw.diff}</b> = ${sw.yScore}−${sw.xScore} ✓ · v2 ahead ${sw.yWins}/24</span></div>
      <div class="sweepcells">${sw.cells.map((x) => `<div class="sweepcell ${x.margin > 0 ? 'pos' : x.margin < 0 ? 'neg' : ''}" title="seed ${x.seed}">
-       <b>${x.margin >= 0 ? '+' : ''}${x.margin}</b><i style="height:${Math.max(3, Math.round(Math.abs(x.margin) / maxMargin * 19))}px"></i>
+       <b>${x.margin >= 0 ? '+' : ''}${x.margin}</b><i style="height:${Math.max(4, Math.round(Math.abs(x.margin) / maxMargin * 30))}px"></i>
        <span>s${x.seed}</span><small>R ${x.thirdScore}</small></div>`).join('')}</div>
      <div class="dim">cell = v2−v1 margin that seed (bar = |margin|) · R = Reserve score vs Marge, same seed · green v2 ahead, red v1 ahead</div>
    </div>
@@ -369,8 +371,14 @@ function compareScreen(log) {
       <td>${r.xW}-${r.xD}-${r.xL}</td><td>${r.xScore}</td><td>${r.yW}-${r.yD}-${r.yL}</td><td>${r.yScore}</td>
       <td class="scorecell ${r.diff >= 0 ? 'win' : 'lose'}">${r.diff >= 0 ? '+' : ''}${r.diff}</td></tr>`).join('')}
     <tr class="first"><td>TOTAL score</td><td></td><td>${c.xScore}</td><td></td><td>${c.yScore}</td><td class="scorecell ${c.diff >= 0 ? 'win' : 'lose'}">${c.diff >= 0 ? '+' : ''}${c.diff}</td></tr></table>
-    <div class="panel"><div class="ptitle">ORDERS WITH PROFIT CHANGED · ${c.profitChangedOrders.length} (gain per opponent + losses)</div>
-    ${top.map((o) => `<div class="feedrow changedrow"><b>${o.oppName}</b> s${o.seed} L${o.leg} #${o.index + 1} · size${o.size} ceil${o.ceiling} · bid ${bidTxt(o.bidX)}→<b>${bidTxt(o.bidY)}</b> · profit ${o.profitX}→<b>${o.profitY}</b> <span class="${o.delta >= 0 ? 'win' : 'lose'}">${o.delta >= 0 ? '+' : ''}${o.delta}</span></div>`).join('')}
+    <div class="panel changedpanel"><div class="ptitle">ORDERS WITH PROFIT CHANGED · ${c.profitChangedOrders.length} (gain per opponent + losses)</div>
+    <div class="changedgrid">${top.map((o) => `<div class="changedcard ${o.delta >= 0 ? 'pos' : 'neg'}">
+      <div class="cchead">${botPortraitSvg(o.oppId, 26)}<b>${o.oppName}</b><small>s${o.seed} L${o.leg} #${o.index + 1}</small>
+      <span class="ccdelta ${o.delta >= 0 ? 'win' : 'lose'}">${o.delta >= 0 ? '+' : ''}${o.delta}</span></div>
+      <div class="cccrate">▣ size ${o.size} · ceil ${o.ceiling}</div>
+      <div class="ccbid">bid <s>${bidTxt(o.bidX)}</s> → <b>${bidTxt(o.bidY)}</b></div>
+      <div class="ccprofit">profit ${o.profitX} → <b>${o.profitY}</b></div>
+    </div>`).join('')}</div>
     </div>
    </div>
    ${devStrip(log)}

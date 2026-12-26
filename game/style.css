@@ -1130,3 +1130,90 @@ header{padding-bottom:3px}
 .flipbanner{font-size:15px;padding:4px 12px}
 .bot8.seat1 .bot7-main{margin-left:8px}
 .bot8.seat2 .bot7-main{margin-right:8px}
+/* session 13: posterize shot4 — slim dev strip frees ~75px; sweep cells
+   taller with bigger margins; changed orders as pictured cards (portrait,
+   crate, bid arrow, profit arrow, delta badge) instead of dense text rows */
+.devstrip{display:flex;align-items:center;gap:14px;padding:7px 14px}
+.devstrip .ptitle{margin:0;white-space:nowrap}
+.devsig{font-family:Consolas,monospace;font-size:14.5px;font-weight:700;color:#17263b;
+  background:#fff7ed;border:2px solid #d8c49a;border-radius:8px;padding:5px 12px;white-space:nowrap}
+.devstrip .devbtns{margin-left:auto;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.sweep7{padding:10px 14px 9px;margin-bottom:10px}
+.sweepcell{min-height:86px;padding:5px 0 4px}
+.sweepcell b{font-size:19px}
+.sweepcell i{width:20px;margin:4px auto 3px}
+.sweepcell span{font-size:12.5px}
+.sweepcell small{font-size:12px}
+.sweeptotals{font-size:16px}.sweeptotals b{font-size:19px}
+.comparegrid{grid-template-columns:1.05fr 1fr;margin-bottom:10px}
+.compare7 td{padding:7px 9px;font-size:21px}
+.compare7 th{font-size:13px;padding:7px 9px}
+.compare7 .botcell svg{width:30px;height:42px}
+.compare7 .scorecell{font-size:26px;font-weight:900}
+.changedpanel{padding:10px 12px}
+.changedgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}
+.changedcard{background:#fffdf4;border:2px solid #d8c49a;border-radius:10px;padding:7px 10px 8px}
+.changedcard.pos{border-color:#22c55e}.changedcard.neg{border-color:#ef4444}
+.cchead{display:flex;align-items:center;gap:7px}
+.cchead svg{width:22px;height:31px}
+.cchead b{font-size:17px}
+.cchead small{color:#5b6b82;font-weight:700;font-size:12.5px}
+.ccdelta{margin-left:auto;font-size:24px;font-weight:900}
+.cccrate{font-size:13.5px;font-weight:800;color:#7c4a03;margin-top:2px}
+.ccbid{font-size:17px;font-weight:700}
+.ccbid b{font-size:21px}
+.ccprofit{font-size:15px;font-weight:700;color:#334155}
+.ccprofit b{font-size:19px;color:#17263b}
+/* session 13 fit: whole compare screen inside 800px, nothing cropped */
+.sweepcell{min-height:72px}
+.compare7 td{padding:5px 9px}
+.changedcard{padding:5px 10px 6px}
+.cchead svg{width:19px;height:27px}
+.ccdelta{font-size:22px}
+.ccbid{font-size:16px}.ccbid b{font-size:20px}
+.changedgrid{gap:7px}
+.comparehead{padding:8px 14px}
+/* session 13 fit 2 */
+.sweep7{padding:8px 14px 7px;margin-bottom:8px}
+.sweepcell{min-height:64px}
+.sweepcell b{font-size:18px}
+.comparegrid{margin-bottom:8px}
+.compare7 td{padding:3px 9px;font-size:20px}
+.compare7 th{padding:5px 9px}
+.compare7 .botcell svg{width:27px;height:38px}
+.changedpanel{padding:8px 12px}
+.changedgrid{gap:6px;margin-top:5px}
+.changedcard{padding:4px 10px 5px}
+.cchead b{font-size:16px}
+.ccdelta{font-size:21px}
+.cccrate{font-size:12.5px;margin-top:0}
+.ccbid{font-size:15px;line-height:1.25}.ccbid b{font-size:19px}
+.ccprofit{font-size:14px;line-height:1.25}.ccprofit b{font-size:17px}
+.comparehead{padding:6px 14px}
+.compare .scoreposter{font-size:30px}
+.diffposter b{font-size:38px}
+/* session 13 fit 3: dev strip back inside frame */
+.sweep7 .dim{display:none}
+.compare7 td{padding:2px 9px}
+.compare7 .botcell svg{width:24px;height:34px}
+.comparegrid{margin-bottom:6px}
+.devstrip{padding:5px 14px}
+.devsig{font-size:13.5px;padding:4px 10px}
+.devstrip button,.devstrip .filebtn{font-size:13px;padding:4px 10px}
+.compare7 td{line-height:1.15}
+.compare7 .botcell{font-size:19px}
+.cchead svg{width:17px;height:23px}
+.sweepcell{min-height:62px}
+.comparehead svg{width:44px;height:62px}
+.diffposter{font-size:15px}.diffposter b{font-size:34px}
+.compare .scoreposter{font-size:28px}
+.sweephead .ptitle{font-size:14px}
+.devstrip{flex-wrap:nowrap}
+.devsig{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.devstrip .devbtns{flex:none;flex-wrap:nowrap}
+section.compare{padding-bottom:8px}
+.devstrip .devbtns{display:flex;align-items:center}
+.devstrip .filebtn{display:inline-flex;align-items:center}
+section.compare{padding-top:8px}
+.comparehead{margin-bottom:8px}
+.devstrip .devbtns{flex-direction:row}
