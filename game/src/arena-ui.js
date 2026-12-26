@@ -267,18 +267,34 @@ function replayScreen(log) {
          <div>${botPortraitSvg(seatBot[1], 62)}<b>${botById(seatBot[1]).name}</b><span>Seat 2 bid <b class="amber">${bidTxt(e.bid2)}</b></span></div>
        </div>
        <div class="verdict">${esc(e.why)}</div>
-       <table class="ledger"><tr><th></th><th>Seat 1</th><th>Seat 2</th></tr>
-       <tr><td>score</td><td>${before.scoreAfter[0]} → <b>${e.scoreAfter[0]}</b></td><td>${before.scoreAfter[1]} → <b>${e.scoreAfter[1]}</b></td></tr>
-       <tr><td>capacity</td><td>${before.capAfter[0]} → <b>${e.capAfter[0]}</b></td><td>${before.capAfter[1]} → <b>${e.capAfter[1]}</b></td></tr></table>
+       <div class="ledgerchips">
+         <div class="lchip seat1"><span>SCORE · SEAT 1</span><b>${before.scoreAfter[0]} → ${e.scoreAfter[0]}</b><small>capacity ${before.capAfter[0]} → ${e.capAfter[0]}</small><i class="capbar"><u style="width:${e.capAfter[0] / 24 * 100}%"></u></i></div>
+         <div class="lchip seat2"><span>SCORE · SEAT 2</span><b>${before.scoreAfter[1]} → ${e.scoreAfter[1]}</b><small>capacity ${before.capAfter[1]} → ${e.capAfter[1]}</small><i class="capbar"><u style="width:${e.capAfter[1] / 24 * 100}%"></u></i></div>
+       </div>
        ${(() => { const rows = adviseEntry(log, e.leg - 1, e);
          const ra = duelRegret(log, log.botAId), rb = duelRegret(log, log.botBId);
-         return `<div class="whyadvisor"><div class="ptitle">CAPACITY ADVISOR · EXACT-DP ORACLE (bots don't see future)</div>
-         ${rows.map((r, i) => { const p = priceAdvice(r, r.seat, seatBot[1 - i], r.bid);
-           return `<div class="whyadvrow why7"><b>${botById(seatBot[i]).name}</b> cap before order ${r.capBefore} · shadow <b>${fmtShadow(r.shadow)}</b>/unit ·
-           <span class="${r.floorDisplay === null ? 'nofloor' : ''}">${r.floorDisplay === null ? 'NO VALID FLOOR → PASS' : `floor <b>${r.floorDisplay}</b> ≤ ceiling ${r.ceiling}`}</span>
-           <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span><br>
-           ${r.bid === null ? 'bid <b>PASS</b> · EV <b>0</b>' : `bid <b>${r.bid}</b> · P(win) <b>${fmtPct(p.pWinActual)}</b> · EV = ${p.pWinActual.toFixed(2)}×(${r.bid}−${r.cost}−${r.opp}) = <b>${fmtEv(p.evActual)}</b>`}
-           · oracle regret <b class="${r.regret ? 'bad' : 'good'}">${r.regret}</b> (${r.regretKind === 'missed-margin' ? 'missed margin' : r.regretKind === 'won-below-floor' ? 'won below floor' : 'clean ✓'})</div>`; }).join('')}
+         // Session 14 poster: the advisor was two dense 12px paragraphs;
+         // each seat is now a pictured card (portrait, cap gauge, floor
+         // vs ceiling, P(win) bar, EV, regret badge) at thumb25 size.
+         // Every number is the same advisor row the text printed.
+         const card = (r, i) => { const p = priceAdvice(r, r.seat, seatBot[1 - i], r.bid);
+           const pct = Math.min(99, Math.max(1, Math.round(p.pWinActual * 100)));
+           return `<div class="advcard seat${r.seat}">
+            <div class="advhead">${botPortraitSvg(seatBot[i], 30)}<b>${botById(seatBot[i]).name}</b>
+              <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span></div>
+            <div class="advfloor">${r.floorDisplay === null
+              ? '<span class="nofloor">NO VALID FLOOR → PASS</span>'
+              : `floor <b>${r.floorDisplay}</b> ≤ ceiling <b>${r.ceiling}</b>`}
+              <small>shadow ${fmtShadow(r.shadow)}/unit · cap ${r.capBefore}/24</small></div>
+            <i class="capbar advcap"><u style="width:${r.capBefore / 24 * 100}%"></u></i>
+            <div class="advbid">${r.bid === null ? 'bid <b>PASS</b> · EV <b>0</b>'
+              : `bid <b>${r.bid}</b> · EV <b class="${p.evActual >= 0 ? 'good' : 'bad'}">${fmtEv(p.evActual)}</b>`}
+              <span class="regbadge ${r.regret ? 'bad' : 'good'}">regret ${r.regret}${r.regret ? '' : ' ✓'}</span></div>
+            ${r.bid === null ? '' : `<div class="pwin"><span>P(win) <b>${pct}%</b></span><i class="pbar"><u style="width:${pct}%"></u></i></div>
+            <div class="advformula">EV = ${p.pWinActual.toFixed(2)}×(${r.bid}−${r.cost}−${r.opp}) · ${r.regretKind === 'missed-margin' ? 'missed margin' : r.regretKind === 'won-below-floor' ? 'won below floor' : 'clean ✓'}</div>`}
+           </div>`; };
+         return `<div class="whyadvisor advposter"><div class="ptitle">CAPACITY ADVISOR · EXACT-DP ORACLE (bots don't see future)</div>
+         <div class="advgrid14">${card(rows[0], 0)}${card(rows[1], 1)}</div>
          <div class="regretposter">ORACLE REGRET 2 legs · ${botById(log.botAId).name} <b>${ra.total}</b> vs ${botById(log.botBId).name} <b>${rb.total}</b> <small>below ${ra.belowFloor}/${rb.belowFloor} + missed ${ra.missed}/${rb.missed}</small></div></div>`; })()}
        <div class="dueltotal">TOTAL ${botById(log.botAId).name} <b>${log.totalA}–${log.totalB}</b> ${botById(log.botBId).name} score · <span class="win">${log.result === 'draw' ? 'DRAW' : botById(log.result === 'A' ? log.botAId : log.botBId).name + ' WINS'}</span></div>
        <div class="legbreak7">all scores ${botById(log.botAId).name}–${botById(log.botBId).name}: leg 1 ${log.legs[0].legScore[0]}–${log.legs[0].legScore[1]} + leg 2 (seats swapped) ${log.legs[1].legScore[1]}–${log.legs[1].legScore[0]} = <b>${log.totalA}–${log.totalB} score</b></div>

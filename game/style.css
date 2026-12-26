@@ -1217,3 +1217,70 @@ section.compare{padding-bottom:8px}
 section.compare{padding-top:8px}
 .comparehead{margin-bottom:8px}
 .devstrip .devbtns{flex-direction:row}
+/* session 14: posterize shot2 right column — ledger chips + advisor cards
+   replace the sparse score table and two dense 12px advisor paragraphs.
+   Seat 1 teal / Seat 2 amber, one colour one meaning, as in the cells. */
+.ledgerchips{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0}
+.lchip{background:#fff;border:2px solid #d7e6e2;border-radius:10px;padding:4px 12px 5px;text-align:center}
+.lchip span{display:block;font-size:11px;font-weight:900;letter-spacing:1px;color:#5b6b82}
+.lchip b{font-size:24px;font-weight:900;color:#17263b;line-height:1.1}
+.lchip.seat1{border-color:#0d9488}.lchip.seat1 b{color:#0f766e}
+.lchip.seat2{border-color:#d97706}.lchip.seat2 b{color:#b45309}
+.lchip.cap1 b,.lchip.cap2 b{font-size:19px}
+.capbar{display:block;height:8px;background:#e2e8f0;border-radius:5px;overflow:hidden;margin-top:2px}
+.capbar u{display:block;height:100%;background:#0d9488;border-radius:5px}
+.cap2 .capbar u,.advcard.seat2 .capbar u{background:#d97706}
+.advposter{padding:7px 10px 6px}
+.advposter .ptitle{font-size:12.5px;margin-bottom:6px}
+.advgrid14{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.advcard{background:#fff;border:2.5px solid #0d9488;border-radius:12px;padding:6px 11px 7px}
+.advcard.seat2{border-color:#d97706}
+.advhead{display:flex;align-items:center;gap:7px}
+.advhead svg{width:24px;height:34px}
+.advhead b{font-size:18px;color:#17263b}
+.advhead .advverdict{margin-left:auto;font-size:14px;padding:2px 12px}
+.advfloor{font-size:15px;font-weight:800;color:#334155;margin-top:2px;line-height:1.25}
+.advfloor b{font-size:21px;color:#17263b}
+.advfloor small{display:block;font-size:12px;color:#5b6b82;font-weight:700}
+.advcap{margin:4px 0 5px}
+.advbid{font-size:15px;font-weight:800;color:#334155;display:flex;align-items:center;gap:5px}
+.advbid b{font-size:21px;color:#17263b}
+.advbid .good{color:#15803d}.advbid .bad{color:#b91c1c}
+.regbadge{margin-left:auto;font-size:13px;font-weight:900;padding:2px 9px;border-radius:8px;background:#dcfce7;color:#14532d;border:2px solid #16a34a;white-space:nowrap}
+.regbadge.bad{background:#fee2e2;color:#7f1d1d;border-color:#dc2626}
+.pwin{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:14px;font-weight:800;color:#334155}
+.pwin b{font-size:18px;color:#17263b}
+.pbar{flex:1;height:11px;background:#e2e8f0;border-radius:6px;overflow:hidden}
+.pbar u{display:block;height:100%;background:#0d9488;border-radius:6px}
+.advcard.seat2 .pbar u{background:#d97706}
+.advformula{font-size:12.5px;font-weight:700;color:#5b6b82;margin-top:3px;white-space:nowrap}
+.advposter .regretposter{margin-top:5px}
+/* session 14 fit: TOTAL poster back inside the 800px frame */
+.lchip small{display:block;font-size:13px;font-weight:800;color:#5b6b82}
+.lchip.seat2 .capbar u{background:#d97706}
+.why .whybots svg{width:34px;height:48px}
+.why .whybots{margin-bottom:2px}
+.why .verdict{font-size:14px;padding:5px 10px}
+.ledgerchips{margin:6px 0}
+.advhead svg{width:21px;height:29px}
+.advcard{padding:5px 11px 6px}
+/* session 14 fit 2: EV formula line back (was display:none from s11),
+   leg-break line inside frame */
+.advcard .advformula{display:block;font-size:12px;margin-top:2px}
+.why .dueltotal{padding:4px 6px;margin-bottom:4px}
+.legbreak7{font-size:12.5px;line-height:1.3}
+.replayhead{padding-top:6px;padding-bottom:6px}
+.advfloor small{font-size:11.5px}
+/* session 14 fit 3 */
+.why .verdict{font-size:13.5px}
+.lchip b{font-size:22px}
+.lchip{padding:3px 12px 4px}
+.advposter{padding:6px 10px 5px}
+.advgrid14{gap:7px}
+.why .ptitle{margin-bottom:2px}
+/* session 14 fit 4 */
+.why .whybots svg{width:30px;height:42px}
+.why .whybots b{font-size:15px}
+.why .crate.small{padding:6px 12px}
+.why{padding-top:8px;padding-bottom:8px}
+.legbreak7{padding-bottom:2px}
