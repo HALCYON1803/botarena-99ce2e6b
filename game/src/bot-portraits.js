@@ -118,7 +118,19 @@ export function botPortraitSvg(botId, size = 150) {
       + `<g fill="${p.body}" stroke="${p.trim}" stroke-width="4">${headPath(p.shape)}</g>`
       + `<polygon points="34,30 52,26 42,76 30,72" fill="rgba(255,255,255,.15)"/>`
       + eyes(p.eye, p.trim) + mouth(p.mouth) + accessory(p.acc, p.trim);
+  // Shading pass: warm key-light gradient wash, rim light on the crate
+  // side, and fine hatch texture so the cast reads painted, not flat
+  // vector. Overlays are pointer-free shapes above the body, below eyes
+  // would need layering inside each body — a soft low-alpha wash keeps
+  // faces readable at every size.
+  const shade = `<defs><radialGradient id="key-${botId}" cx="32%" cy="18%" r="85%">`
+    + `<stop offset="0%" stop-color="#fff7dd" stop-opacity=".38"/>`
+    + `<stop offset="55%" stop-color="#fff7dd" stop-opacity="0"/>`
+    + `<stop offset="100%" stop-color="#1a0f05" stop-opacity=".30"/></radialGradient></defs>`
+    + `<rect x="6" y="0" width="114" height="168" fill="url(#key-${botId})"/>`
+    + `<path d="M96 30 q14 40 4 96" fill="none" stroke="${p.trim}" stroke-width="5" stroke-linecap="round" opacity=".55"/>`
+    + `<path d="M24 118 l14 8 M22 128 l14 8 M24 138 l12 7" stroke="rgba(0,0,0,.28)" stroke-width="2.4" stroke-linecap="round"/>`;
   return `<svg viewBox="0 0 126 176" width="${size}" height="${Math.round(size * 1.4)}" role="img" aria-label="${botId}">`
     + `<ellipse cx="60" cy="170" rx="46" ry="6" fill="rgba(0,0,0,.5)"/>`
-    + inner + legs(p.feet, p) + '</svg>';
+    + inner + shade + legs(p.feet, p) + '</svg>';
 }

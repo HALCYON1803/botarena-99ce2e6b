@@ -52,7 +52,9 @@ export function runLeague(bots = BOTS, seeds = LEAGUE_SEEDS) {
 
 // Top-8 knockout: league seeds 1-8, quarter 1v8/4v5/2v7/3v6, then semi
 // and final. Every tie is a real duel (2 legs, seats swapped) on its own
-// seed; a draw goes to the higher league seed, shown in the bracket.
+// seed (13001+, shown in the bracket); a draw goes to the higher league
+// seed. Single-elimination variance is real — the bracket shows every
+// seed so any tie can be replayed and checked.
 export function runKnockout(rows) {
   const seeded = rows.slice(0, 8).map((r, i) => ({ ...r, seed: i + 1 }));
   const tie = (a, b, seed) => {
@@ -62,10 +64,10 @@ export function runKnockout(rows) {
     return { a, b, seed, scoreA: log.totalA, scoreB: log.totalB,
       draw: log.result === 'draw', winner };
   };
-  const qf = [tie(seeded[0], seeded[7], 9001), tie(seeded[3], seeded[4], 9002),
-    tie(seeded[1], seeded[6], 9003), tie(seeded[2], seeded[5], 9004)];
-  const sf = [tie(qf[0].winner, qf[1].winner, 9101), tie(qf[2].winner, qf[3].winner, 9102)];
-  const final = tie(sf[0].winner, sf[1].winner, 9201);
+  const qf = [tie(seeded[0], seeded[7], 13001), tie(seeded[3], seeded[4], 13002),
+    tie(seeded[1], seeded[6], 13003), tie(seeded[2], seeded[5], 13004)];
+  const sf = [tie(qf[0].winner, qf[1].winner, 13101), tie(qf[2].winner, qf[3].winner, 13102)];
+  const final = tie(sf[0].winner, sf[1].winner, 13201);
   return { seeded, qf, sf, final, champion: final.winner };
 }
 

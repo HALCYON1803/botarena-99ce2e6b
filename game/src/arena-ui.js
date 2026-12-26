@@ -11,12 +11,14 @@ import { priceAdvice, bidSample } from './win-probability.js';
 const q = new URLSearchParams(location.search);
 const state = {
   screen: { 1: 'arena', 2: 'replay', 3: 'league', 4: 'compare' }[q.get('shot')] || 'arena',
-  // Staging duel (real engine): Orakel vs Endspurt, seed 19661 — leg 1
-  // order 17 is tied 28-28, both advisor cells say TAKE (floor 18 <=
-  // ceiling 24) and both bots bid; the duel ends 71-72 and forking that
-  // same order (Orakel 22 -> 21, tie priority) flips it to 79-63.
-  botA: 'orakel', botB: 'endspurt', seed: '19661',
-  arenaStep: 17, replayStep: 16, playing: false, timer: null, imported: null, devMsg: '',
+  // Staging duel (real engine): Orakel vs Zufall-fix, seed 3689 — leg 1
+  // order 20 ties 11-11 and Seat 1 priority gives Orakel the crate
+  // (+5, score 35-20); both advisor cells say TAKE (floor 8 <= ceiling
+  // 12, EV positive both sides, Laplace-smoothed P(win) 54%/49%) and
+  // Orakel wins the duel 69-59. The flip point is leg 2 order 9:
+  // Zufall-fix PASS -> 17 would flip the duel to 61-67.
+  botA: 'orakel', botB: 'zufall-fix', seed: '3689',
+  arenaStep: 20, replayStep: 19, playing: false, timer: null, imported: null, devMsg: '',
   fork: null, // {legIndex, orderIndex, seat, newBid} chosen in Replay
 };
 const $ = (s) => document.querySelector(s);
@@ -81,7 +83,7 @@ function flipBanner(log) {
   return `<div class="flipbanner">⚡ FLIP POINT · leg ${f.legIndex + 1} order ${f.orderIndex + 1}:
     had <b>${name}</b> bid <b>${f.newBid === null ? 'PASS' : f.newBid}</b> instead of ${f.oldBid === null ? 'PASS' : f.oldBid},
     total ${f.oldTotalA}–${f.oldTotalB} → <b>${f.totalA}–${f.totalB}</b> (${name} ${f.swing >= 0 ? '+' : ''}${f.swing},
-    ${f.winnersChanged} winners flip, first at order ${f.firstFlipIndex + 1})</div>`;
+    ${f.winnersChanged} winner${f.winnersChanged === 1 ? '' : 's'} flip, first at order ${f.firstFlipIndex + 1})</div>`;
 }
 // 60-cell strip: both legs pictured, winner colour per order.
 function strip60(log, curLeg, curIndex) {
@@ -111,6 +113,9 @@ const regretTxt = (r) => r.regretKind === 'won-below-floor'
   ? `won below floor: −${r.regret} vs oracle`
   : r.regretKind === 'missed-margin' ? `missed margin −${r.regret}` : 'regret 0 ✓';
 const fmtEv = (x) => (x >= 0 ? '+' : '') + x.toFixed(1);
+// P(win) is Laplace-smoothed (wins+1)/(n+2) in win-probability.js, so it
+// is never truly 0 or 1; the display clamp keeps rounding honest too.
+const fmtPct = (p) => Math.min(99, Math.max(1, Math.round(p * 100))) + '%';
 function advisorPanel(log, legIndex, e, names, ids) {
   const rows = adviseEntry(log, legIndex, e);
   const priced = rows.map((r, i) => priceAdvice(r, r.seat, ids[1 - i], r.bid));
@@ -125,11 +130,11 @@ function advisorPanel(log, legIndex, e, names, ids) {
         ? 'NO VALID FLOOR → PASS'
         : `floor bid <b>${r.floorDisplay}</b> ≤ ceiling ${r.ceiling}`}<span class="adv8-ev">${r.bid === null
         ? ' · bid <b>PASS</b> · EV <b>0</b>'
-        : ` · bid <b>${r.bid}</b> · P(win) <b>${Math.round(p.pWinActual * 100)}%</b> · EV <b class="${p.evActual >= 0 ? 'good' : 'bad'}">${fmtEv(p.evActual)}</b>`} · regret <b>${r.regret}</b></span></div>
+        : ` · bid <b>${r.bid}</b> · P(win) <b>${fmtPct(p.pWinActual)}</b> · EV <b class="${p.evActual >= 0 ? 'good' : 'bad'}">${fmtEv(p.evActual)}</b>`} · regret <b>${r.regret}</b></span></div>
     </div>`;
   return `<div class="advisor panel advpanel7">
     <div class="advhead"><span class="ptitle">CAPACITY ADVISOR · EXACT-DP ORACLE + P(win) EV</span>
-    <span class="advformula">advisor reads cap BEFORE this order · EV = P(win)×(bid − cost − shadow×size) · P(win) vs ${bidSample().samples.toLocaleString('en-US')} recorded bids</span></div>
+    <span class="advformula">cap BEFORE this order · EV = P(win)×(bid − cost − shadow×size) · P(win) Laplace (wins+1)/(n+2), never 0%/100%</span></div>
     <div class="advgrid">${cell(rows[0], names[0], priced[0])}${cell(rows[1], names[1], priced[1])}</div>
   </div>`;
 }
@@ -148,18 +153,20 @@ function arenaScreen(log) {
    <div class="stage stage7">
      ${botCard(A, 1, e.scoreAfter[0], e.capAfter[0])}
      <div class="center center7">
-       <div class="cratewrap"><div class="crate crate7"><div class="tape tapev"></div><div class="tape tapeh"></div>
+       <div class="cratewrap"><div class="crate crate7 crate10">
+         <div class="crate-brace brace-l"></div><div class="crate-brace brace-r"></div>
+         <div class="crate-stencil">ORDER #${e.index + 1} · SIZE ${e.size}u · CEILING ${e.ceiling}</div>
          <div class="shiplabel"><div class="crate-top">DELIVERY ORDER #${e.index + 1} · FRAGILE BIDS</div>
          <div class="sizepips">${pips(e.size, 5, 'gold')}</div>
          <div class="craterow"><span>SIZE <b>${e.size}</b></span><span class="ceiling">CEILING <b>${e.ceiling}</b></span><span>COST 3×${e.size}=<b>${e.cost}</b></span></div>
          <div class="validrule">valid bid: ${e.cost} &lt; bid ≤ ${e.ceiling} + enough capacity</div></div>
          <div class="stamp">SEALED<br>AUCTION</div>
-       </div><div class="conveyor"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+       </div><div class="crate-shadow"></div><div class="conveyor"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
        <div class="envelopes">${envelope(e.bid1, e.valid1, e.winnerSeat === 1, 1, e.bid2)}<div class="vs">VS</div>${envelope(e.bid2, e.valid2, e.winnerSeat === 2, 2, e.bid1)}</div>
        <div class="verdict verdict7">${e.winnerSeat
          ? `${e.winnerSeat === 1 ? A.name : B.name} wins ${e.winnerSeat === 1 ? e.bid1 : e.bid2} ${e.bid1 === e.bid2 ? '= tie, Seat 1 priority' : '&lt; ' + (e.winnerSeat === 1 ? e.bid2 : e.bid1)} · earns ${e.winnerSeat === 1 ? e.bid1 : e.bid2} − ${e.cost} = <b>+${e.profit} score</b>`
          : 'No valid bid — order goes to nobody · +0 score'}</div>
-       <div class="nextorders">CONVEYOR · NEXT ${log.orders.slice(cur + 1, cur + 6).map((o) =>
+       <div class="nextorders">NEXT ▸ ${log.orders.slice(cur + 1, cur + 6).map((o) =>
          `<span>#${o.index + 1} size${o.size} ceil${o.ceiling}</span>`).join('')}</div>
      </div>
      ${botCard(B, 2, e.scoreAfter[1], e.capAfter[1])}
@@ -198,7 +205,7 @@ function replayScreen(log) {
     <div class="forkhead">⚡ FORK ANY BID · leg ${fork.legIndex + 1} order ${fork.orderIndex + 1} ·
       ${forkName} ${fork.oldBid === null ? 'PASS' : fork.oldBid} → <b>${fork.newBid === null ? 'PASS' : fork.newBid}</b></div>
     <div class="forkposter">total ${fork.oldTotalA}–${fork.oldTotalB} → <b>${fork.totalA}–${fork.totalB}</b>
-      <span>${forkName} ${fork.swing >= 0 ? '+' : ''}${fork.swing} score · ${fork.winnersChanged} winners flip · first flip order ${fork.firstFlipIndex + 1} · leg re-refereed, cap ${fork.capLeft[0]}–${fork.capLeft[1]} left</span></div>
+      <span>${forkName} ${fork.swing >= 0 ? '+' : ''}${fork.swing} score · ${fork.winnersChanged} winner${fork.winnersChanged === 1 ? '' : 's'} flip · first flip order ${fork.firstFlipIndex + 1} · leg re-refereed, cap ${fork.capLeft[0]}–${fork.capLeft[1]} left</span></div>
     <div class="forkcontrols">
       <label>Leg <select id="forkleg"><option value="0" ${fork.legIndex === 0 ? 'selected' : ''}>1</option><option value="1" ${fork.legIndex === 1 ? 'selected' : ''}>2</option></select></label>
       <label>Order <input id="forkorder" type="number" min="1" max="30" value="${fork.orderIndex + 1}"></label>
@@ -240,7 +247,7 @@ function replayScreen(log) {
            return `<div class="whyadvrow why7"><b>${botById(seatBot[i]).name}</b> cap before order ${r.capBefore} · shadow <b>${fmtShadow(r.shadow)}</b>/unit ·
            <span class="${r.floorDisplay === null ? 'nofloor' : ''}">${r.floorDisplay === null ? 'NO VALID FLOOR → PASS' : `floor <b>${r.floorDisplay}</b> ≤ ceiling ${r.ceiling}`}</span>
            <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span><br>
-           ${r.bid === null ? 'bid <b>PASS</b> · EV <b>0</b>' : `bid <b>${r.bid}</b> · P(win) <b>${Math.round(p.pWinActual * 100)}%</b> · EV = ${p.pWinActual.toFixed(2)}×(${r.bid}−${r.cost}−${r.opp}) = <b>${fmtEv(p.evActual)}</b>`}
+           ${r.bid === null ? 'bid <b>PASS</b> · EV <b>0</b>' : `bid <b>${r.bid}</b> · P(win) <b>${fmtPct(p.pWinActual)}</b> · EV = ${p.pWinActual.toFixed(2)}×(${r.bid}−${r.cost}−${r.opp}) = <b>${fmtEv(p.evActual)}</b>`}
            · oracle regret <b class="${r.regret ? 'bad' : 'good'}">${r.regret}</b> (${r.regretKind === 'missed-margin' ? 'missed margin' : r.regretKind === 'won-below-floor' ? 'won below floor' : 'clean ✓'})</div>`; }).join('')}
          <div class="regretposter">ORACLE REGRET 2 legs · ${botById(log.botAId).name} <b>${ra.total}</b> vs ${botById(log.botBId).name} <b>${rb.total}</b> <small>below ${ra.belowFloor}/${rb.belowFloor} + missed ${ra.missed}/${rb.missed}</small></div></div>`; })()}
        <div class="dueltotal">TOTAL ${botById(log.botAId).name} <b>${log.totalA}–${log.totalB}</b> ${botById(log.botBId).name} score · <span class="win">${log.result === 'draw' ? 'DRAW' : botById(log.result === 'A' ? log.botAId : log.botBId).name + ' WINS'}</span></div>

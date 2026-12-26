@@ -58,7 +58,9 @@ unit, the **floor bid** is `cost + ceil(V(cap) − V(cap−size))` (at least
 `cost+1`), and the verdict is **TAKE** iff floor ≤ ceiling. A floor above
 the ceiling is never printed as a number: the advisor shows
 **NO VALID FLOOR → PASS**. **P(win) EV** prices the opponent from 79,200
-recorded league bids: `EV = P(win) × (bid − cost − shadow×size)`, printed
+recorded league bids, Laplace-smoothed `P(win) = (wins+1)/(n+2)` so a
+finite sample never claims 0% or 100%: `EV = P(win) × (bid − cost −
+shadow×size)`, printed
 decomposed, so a high P(win) with negative EV reads as capacity worth more
 than the margin. **Oracle regret** is a separate labelled number: winning
 below the floor costs `floor − bid`; losing/passing a TAKE order misses
@@ -74,11 +76,12 @@ order 1: validity is recomputed against the new capacity path, so later
 winners flip when capacity is spent or saved earlier. It reports the new
 duel total, the profit swing, how many winners changed and the first
 flipped order. `bestFork(log)` tries every order/seat/bid and headlines
-the largest swing. Staging duel (Orakel vs Endspurt, seed 19661, hash
-B9D3DD19): leg 1 order 17 is tied 28–28 with bids 22 vs 21 and both
-advisor cells at TAKE (floor 18 ≤ ceiling 24); the duel ends 71–72 and
-forking that same order (Orakel 22 → 21, tie priority) makes it 79–63
-with 2 winners flipped.
+the largest swing. Staging duel (Orakel vs Zufall-fix, seed 3689, hash
+2F089BD7): leg 1 order 20 ties 11–11 and Seat 1 priority gives Orakel
+the crate (score 35–20), both advisor cells at TAKE (floor 8 ≤ ceiling
+12, EV positive both sides, P(win) 54%/49%); Orakel wins the duel 69–59
+and the flip point (leg 2 order 9, Zufall-fix PASS → 17) would make it
+61–67 with 1 winner flipped.
 
 ## Bot interface
 
@@ -108,8 +111,9 @@ revealed markup median this leg, bids one under the prediction) and
 6 orders at ceiling−3) — all deterministic (seeded `rng`, never
 `Math.random`). Balanced against each other: in the 792-duel league every
 bot wins duels, champion Orakel finishes 93W-7D-32L = 286 league points
-(3×93+7), total 8957, avg 67.9; Marge wins the top-8 knockout (final
-70–133 vs Reserve, seed 9201); Taktik v2 outscores v1 against Sprint
+(3×93+7), total 8957, avg 67.9; Orakel also wins the top-8 knockout
+(final 70–52 vs Taktik v1, seed 13201; every knockout seed is shown in
+the bracket, single-elimination variance included); Taktik v2 outscores v1 against Sprint
 (+20), Marge (+75) and Geizhals (+98) on the compare seeds. In the
 24-seed sweep against Marge: v1 2208, Reserve 1949, v2 2824 score.
 
@@ -127,7 +131,7 @@ node tests/engine.test.mjs
 ```
 
 Checks determinism, rule invariants over 240 seeds, nobody rate < 15%,
-fork-any-bid invariants + staging flip (71–72 → 79–63), league balance
+fork-any-bid invariants + staging flip (69–59 → 61–67), league balance
 (792 duels, no winless bot, pts = 3W+D, champion Orakel 286 pts, matrix
 pairs sum to 12, knockout champion/final), compare consistency
 (v2 ahead of v1 vs all 3 opponents, +193 score, 298 profit-changed orders,

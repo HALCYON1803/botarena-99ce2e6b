@@ -7,9 +7,12 @@
 // valid bid each bot actually made, keyed by order size and headroom
 // (ceiling - cost) bucket. For a candidate bid against a named opponent:
 //
-//   P(win | bid, seat) = share of that opponent's recorded bids, on orders
-//   of the same size and headroom bucket, that this bid would have beaten
-//   (pass/invalid always loses; equal bids go to Seat 1).
+//   P(win | bid, seat) = Laplace-smoothed share of that opponent's
+//   recorded bids, on orders of the same size and headroom bucket, that
+//   this bid would have beaten: (wins + 1) / (n + 2). The smoothing is
+//   calibration, not decoration: a finite recorded sample can never
+//   justify certainty, so P(win) is never 0 or 1 (pass/invalid always
+//   loses; equal bids go to Seat 1).
 //
 //   EV(bid) = P(win) * (bid - cost - opp)
 // where opp is the exact-DP opportunity cost of the capacity spent
@@ -76,7 +79,8 @@ export function pWin(bid, seat, oppBotId, size, ceiling, cost) {
   for (const r of rows) {
     if (r.bid === null || bid < r.bid || (bid === r.bid && seat === 1)) wins++;
   }
-  return wins / rows.length;
+  // Laplace smoothing: (wins + 1) / (n + 2) — never 0%, never 100%.
+  return (wins + 1) / (rows.length + 2);
 }
 
 export function evOfBid(bid, seat, oppBotId, advice) {
