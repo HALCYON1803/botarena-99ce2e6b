@@ -11,14 +11,15 @@ import { priceAdvice, bidSample } from './win-probability.js';
 const q = new URLSearchParams(location.search);
 const state = {
   screen: { 1: 'arena', 2: 'replay', 3: 'league', 4: 'compare' }[q.get('shot')] || 'arena',
-  // Staging duel (real engine): Orakel vs Zufall-fix, seed 3689 — leg 1
-  // order 20 ties 11-11 and Seat 1 priority gives Orakel the crate
-  // (+5, score 35-20); both advisor cells say TAKE (floor 8 <= ceiling
-  // 12, EV positive both sides, Laplace-smoothed P(win) 54%/49%) and
-  // Orakel wins the duel 69-59. The flip point is leg 2 order 9:
-  // Zufall-fix PASS -> 17 would flip the duel to 61-67.
-  botA: 'orakel', botB: 'zufall-fix', seed: '3689',
-  arenaStep: 20, replayStep: 19, playing: false, timer: null, imported: null, devMsg: '',
+  // Staging duel (real engine): Orakel vs Taktik v2 (league #4, 230 pts),
+  // seed 911 — leg 1 order 17 ties 11-11 and Seat 1 priority gives Orakel
+  // the crate (+5, score 32-17); both advisor cells say TAKE (floors 9/8
+  // <= ceiling 16, EV positive both sides, Laplace-smoothed P(win)
+  // 72%/49% — Seat 1 wins ties, so the same bid prices higher) and
+  // Orakel wins the duel 69-60. The flip point is leg 1 order 9:
+  // Taktik v2 bidding 11 instead of 12 would flip the duel to 63-65.
+  botA: 'orakel', botB: 'taktik-v2', seed: '911',
+  arenaStep: 17, replayStep: 16, playing: false, timer: null, imported: null, devMsg: '',
   fork: null, // {legIndex, orderIndex, seat, newBid} chosen in Replay
 };
 const $ = (s) => document.querySelector(s);
@@ -68,7 +69,6 @@ function botCard(bot, seat, score, cap) {
       <div class="botname7" style="color:${bot.color}">${bot.name}</div></div>
       <div class="scoreposter7">${score}<small>score</small></div></div>
       <div class="bot7-portrait">${botPortraitSvg(bot.id, 150)}</div>
-      <div class="chips">${bot.chips.map((c) => `<span>${c}</span>`).join('')}</div>
     </div>`;
   return `<div class="bot8 seat${seat}">${seat === 1 ? tank + body : body + tank}</div>`;
 }
@@ -124,18 +124,65 @@ function advisorPanel(log, legIndex, e, names, ids) {
   // negative EV reads as "capacity worth opp eats the margin", and oracle
   // regret is a separate, labelled number — never folded into EV.
   const cell = (r, name, p) => `<div class="advcell adv7 seat${r.seat}">
-      <div class="adv7-top"><b>${name}</b><span>cap before order ${r.capBefore} · shadow <b>${fmtShadow(r.shadow)}</b>/unit</span>
-      <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span></div>
-      <div class="adv7-floor ${r.floorDisplay === null ? 'nofloor' : ''}">${r.floorDisplay === null
+      <b>${name}</b> cap${r.capBefore} · sh <b>${fmtShadow(r.shadow)}</b>/u ·
+      <span class="${r.floorDisplay === null ? 'nofloor' : ''}">${r.floorDisplay === null
         ? 'NO VALID FLOOR → PASS'
-        : `floor bid <b>${r.floorDisplay}</b> ≤ ceiling ${r.ceiling}`}<span class="adv8-ev">${r.bid === null
+        : `floor <b>${r.floorDisplay}</b>≤${r.ceiling}`}</span>${r.bid === null
         ? ' · bid <b>PASS</b> · EV <b>0</b>'
-        : ` · bid <b>${r.bid}</b> · P(win) <b>${fmtPct(p.pWinActual)}</b> · EV <b class="${p.evActual >= 0 ? 'good' : 'bad'}">${fmtEv(p.evActual)}</b>`} · regret <b>${r.regret}</b></span></div>
+        : ` · bid <b>${r.bid}</b> · P <b>${fmtPct(p.pWinActual)}</b> · EV <b class="${p.evActual >= 0 ? 'good' : 'bad'}">${fmtEv(p.evActual)}</b>`}
+      · reg <b>${r.regret}</b>
+      <span class="advverdict ${r.verdict === 'TAKE' ? 'take' : 'pass'}">${r.verdict}</span>
     </div>`;
   return `<div class="advisor panel advpanel7">
-    <div class="advhead"><span class="ptitle">CAPACITY ADVISOR · EXACT-DP ORACLE + P(win) EV</span>
-    <span class="advformula">cap BEFORE this order · EV = P(win)×(bid − cost − shadow×size) · P(win) Laplace (wins+1)/(n+2), never 0%/100%</span></div>
-    <div class="advgrid">${cell(rows[0], names[0], priced[0])}${cell(rows[1], names[1], priced[1])}</div>
+    <div class="advgrid"><div class="advtitle">CAPACITY<br>ADVISOR</div>${cell(rows[0], names[0], priced[0])}${cell(rows[1], names[1], priced[1])}</div>
+  </div>`;
+}
+// PRICE RULER — the one-sentence law as a physical object under the bids:
+// a full-width price scale where red hatch = invalid (bid <= cost, or
+// above the ceiling), green = valid (cost < bid <= ceiling). Both sealed
+// bids are markers stacked on the scale (a tie stacks them on one tick,
+// Seat 1 on top with its priority star), the exact-DP floor of each seat
+// is a flag, and the segment cost -> floor is the capacity shadow price
+// (shadow x size) while cost -> winning bid is the profit. Everything is
+// read off the same advisor rows the panel below prints, so the ruler,
+// the envelopes and the ledger can never disagree.
+function priceRuler(log, e, names) {
+  const rows = adviseEntry(log, 0, e);
+  const max = e.ceiling + 2;
+  const X = (v) => (v / max) * 100;
+  const ticks = Array.from({ length: max + 1 }, (_, v) =>
+    `<i class="rtick" style="left:${X(v)}%"></i>${v % 2 === 0 || v === e.cost || v === e.ceiling
+      ? `<span class="rnum" style="left:${X(v)}%">${v}</span>` : ''}`).join('');
+  const marker = (bid, seat, top) => bid === null ? '' :
+    `<div class="rmarker seat${seat} ${top ? 'rtop' : 'rbot'}" style="left:${X(bid)}%">
+       <b>${bid}</b><span>${names[seat - 1]} · Seat ${seat}${seat === 1 && e.bid1 === e.bid2 ? ' ★ tie priority' : ''}</span></div>`;
+  const floorFlag = (r) => r.floorDisplay === null ? '' :
+    `<div class="rfloor seat${r.seat}" style="left:${X(r.floorDisplay)}%">floor ${r.floorDisplay}<small>Seat ${r.seat} exact-DP</small></div>`;
+  const shadowSeg = (r) => r.floorDisplay === null || r.floorDisplay <= e.cost ? '' :
+    `<div class="rshadow seat${r.seat}" style="left:${X(e.cost)}%;width:${X(r.floorDisplay) - X(e.cost)}%"
+       title="shadow ${fmtShadow(r.shadow)} x ${e.size}u"></div>`;
+  const winBid = e.winnerSeat ? (e.winnerSeat === 1 ? e.bid1 : e.bid2) : null;
+  return `<div class="ruler panel">
+    <div class="rulerhead"><span class="ptitle">PRICE RULER · LOWEST VALID BID WINS</span>
+    <span class="rulerlaw">valid ${e.cost} &lt; bid ≤ ${e.ceiling} · ${e.winnerSeat
+      ? `${names[e.winnerSeat - 1]} wins ${e.bid1 !== null && e.bid1 === e.bid2
+        ? `tie ${e.bid1} = ${e.bid2}, Seat 1 priority` : 'with the lower marker'}`
+      : 'no valid bid — nobody wins'} · floor = cost + shadow×size${e.winnerSeat ? ` · profit +${e.profit}` : ''}</span></div>
+    <div class="rscale">
+      <div class="rzone rinvalid" style="left:0;width:${X(e.cost)}%"><span>≤ ${e.cost} INVALID · at/below cost</span></div>
+      <div class="rzone rvalid" style="left:${X(e.cost)}%;width:${X(e.ceiling) - X(e.cost)}%"><span>VALID ${e.cost + 1}–${e.ceiling}</span></div>
+      <div class="rzone rinvalid rhi" style="left:${X(e.ceiling)}%;width:${100 - X(e.ceiling)}%"><span>&gt;${e.ceiling} ✕</span></div>
+      ${shadowSeg(rows[0])}${shadowSeg(rows[1])}
+      <div class="rbound" style="left:${X(e.cost)}%"><span>cost ${e.cost}</span></div>
+      <div class="rbound rceil" style="left:${X(e.ceiling)}%"><span>ceiling ${e.ceiling}</span></div>
+      ${floorFlag(rows[0])}${floorFlag(rows[1])}
+      ${marker(e.bid1, 1, true)}${marker(e.bid2, 2, false)}
+      ${ticks}
+    </div>
+    <div class="rulerfoot">
+      <span class="rseg seat1">Seat 1 shadow segment cost ${e.cost} → floor ${rows[0].floorDisplay ?? '—'}: ${fmtShadow(rows[0].shadow)}/unit × ${e.size}u = +${rows[0].opp}</span>
+      <span class="rseg seat2">Seat 2 shadow segment cost ${e.cost} → floor ${rows[1].floorDisplay ?? '—'}: ${fmtShadow(rows[1].shadow)}/unit × ${e.size}u = +${rows[1].opp}</span>
+    </div>
   </div>`;
 }
 function arenaScreen(log) {
@@ -153,24 +200,17 @@ function arenaScreen(log) {
    <div class="stage stage7">
      ${botCard(A, 1, e.scoreAfter[0], e.capAfter[0])}
      <div class="center center7">
-       <div class="cratewrap"><div class="crate crate7 crate10">
+       <div class="cratewrap crate11"><div class="crate-topface"></div><div class="crate-sideface"></div><div class="crate crate7 crate10">
          <div class="crate-brace brace-l"></div><div class="crate-brace brace-r"></div>
-         <div class="crate-stencil">ORDER #${e.index + 1} · SIZE ${e.size}u · CEILING ${e.ceiling}</div>
-         <div class="shiplabel"><div class="crate-top">DELIVERY ORDER #${e.index + 1} · FRAGILE BIDS</div>
-         <div class="sizepips">${pips(e.size, 5, 'gold')}</div>
-         <div class="craterow"><span>SIZE <b>${e.size}</b></span><span class="ceiling">CEILING <b>${e.ceiling}</b></span><span>COST 3×${e.size}=<b>${e.cost}</b></span></div>
-         <div class="validrule">valid bid: ${e.cost} &lt; bid ≤ ${e.ceiling} + enough capacity</div></div>
+         <div class="shiplabel"><div class="crate-top">DELIVERY ORDER #${e.index + 1} · FRAGILE BIDS · size ${pips(e.size, 5, 'gold')}</div>
+         <div class="craterow"><span>SIZE <b>${e.size}</b></span><span class="ceiling">CEILING <b>${e.ceiling}</b></span><span>COST 3×${e.size}=<b>${e.cost}</b></span></div></div>
          <div class="stamp">SEALED<br>AUCTION</div>
        </div><div class="crate-shadow"></div><div class="conveyor"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
        <div class="envelopes">${envelope(e.bid1, e.valid1, e.winnerSeat === 1, 1, e.bid2)}<div class="vs">VS</div>${envelope(e.bid2, e.valid2, e.winnerSeat === 2, 2, e.bid1)}</div>
-       <div class="verdict verdict7">${e.winnerSeat
-         ? `${e.winnerSeat === 1 ? A.name : B.name} wins ${e.winnerSeat === 1 ? e.bid1 : e.bid2} ${e.bid1 === e.bid2 ? '= tie, Seat 1 priority' : '&lt; ' + (e.winnerSeat === 1 ? e.bid2 : e.bid1)} · earns ${e.winnerSeat === 1 ? e.bid1 : e.bid2} − ${e.cost} = <b>+${e.profit} score</b>`
-         : 'No valid bid — order goes to nobody · +0 score'}</div>
-       <div class="nextorders">NEXT ▸ ${log.orders.slice(cur + 1, cur + 6).map((o) =>
-         `<span>#${o.index + 1} size${o.size} ceil${o.ceiling}</span>`).join('')}</div>
      </div>
      ${botCard(B, 2, e.scoreAfter[1], e.capAfter[1])}
    </div>
+   ${priceRuler(log, e, [A.name, B.name])}
    ${flipBanner(log)}
    ${advisorPanel(log, 0, e, [A.name, B.name], [A.id, B.id])}
    <div class="bottom8">
@@ -222,9 +262,9 @@ function replayScreen(log) {
      <label>Seed <input id="seed" value="${esc(state.seed)}" size="6"></label><button id="reopen">Reopen duel</button></div>
    </div>
    <div class="replaygrid">
-     <div class="panel"><div class="ptitle">LEG 1 — ${botById(log.botAId).name} Seat 1 · ${botById(log.botBId).name} Seat 2 · leg score ${log.legs[0].legScore[0]}–${log.legs[0].legScore[1]}</div>
+     <div class="panel"><div class="ptitle">LEG 1 — Seat 1 ${botById(log.botAId).name} · Seat 2 ${botById(log.botBId).name} · leg score ${botById(log.botAId).name}–${botById(log.botBId).name} ${log.legs[0].legScore[0]}–${log.legs[0].legScore[1]}</div>
        <div class="rcells">${cells(log.legs[0].entries, 0)}</div>
-       <div class="ptitle">LEG 2 — seats swapped, capacity reset 24 · leg score ${log.legs[1].legScore[0]}–${log.legs[1].legScore[1]}</div>
+       <div class="ptitle">LEG 2 — seats swapped: Seat 1 ${botById(log.botBId).name} · Seat 2 ${botById(log.botAId).name}, capacity reset 24 · leg score ${botById(log.botAId).name}–${botById(log.botBId).name} ${log.legs[1].legScore[1]}–${log.legs[1].legScore[0]}</div>
        <div class="rcells">${cells(log.legs[1].entries, 30)}</div>
        <div class="dim">60 order cells pictured · teal = Seat 1 won · amber = Seat 2 won · grey = nobody · cell = Seat1·Seat2 bids (✕ = pass) + profit</div>
        ${forkPanel}
@@ -251,7 +291,7 @@ function replayScreen(log) {
            · oracle regret <b class="${r.regret ? 'bad' : 'good'}">${r.regret}</b> (${r.regretKind === 'missed-margin' ? 'missed margin' : r.regretKind === 'won-below-floor' ? 'won below floor' : 'clean ✓'})</div>`; }).join('')}
          <div class="regretposter">ORACLE REGRET 2 legs · ${botById(log.botAId).name} <b>${ra.total}</b> vs ${botById(log.botBId).name} <b>${rb.total}</b> <small>below ${ra.belowFloor}/${rb.belowFloor} + missed ${ra.missed}/${rb.missed}</small></div></div>`; })()}
        <div class="dueltotal">TOTAL ${botById(log.botAId).name} <b>${log.totalA}–${log.totalB}</b> ${botById(log.botBId).name} score · <span class="win">${log.result === 'draw' ? 'DRAW' : botById(log.result === 'A' ? log.botAId : log.botBId).name + ' WINS'}</span></div>
-       <div class="legbreak7">leg 1 ${log.legs[0].legScore[0]}–${log.legs[0].legScore[1]} + leg 2 swapped ${log.legs[1].legScore[1]}–${log.legs[1].legScore[0]} = <b>${log.totalA}–${log.totalB} score</b></div>
+       <div class="legbreak7">all scores ${botById(log.botAId).name}–${botById(log.botBId).name}: leg 1 ${log.legs[0].legScore[0]}–${log.legs[0].legScore[1]} + leg 2 (seats swapped) ${log.legs[1].legScore[1]}–${log.legs[1].legScore[0]} = <b>${log.totalA}–${log.totalB} score</b></div>
      </div>
    </div></section>`;
 }

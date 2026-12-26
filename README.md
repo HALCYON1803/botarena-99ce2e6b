@@ -32,9 +32,12 @@ Serve `game/` with any static HTTP server (ES modules do not load from
 cd game && python3 -m http.server 8080   # then http://localhost:8080
 ```
 
-Screens: **Arena** (two big unboxed bots facing the crate, sealed-bid
-posters, vertical capacity tanks, verdict, flip-point banner, advisor,
-score race + 60-order strip; choose bot A/B/seed, play/pause/step),
+Screens: **Arena** (two big unboxed bots facing a three-face crate,
+sealed-bid posters, vertical capacity tanks, a full-width price ruler —
+red invalid zone at/below cost, green valid zone to the ceiling, both
+bids stacked on their tick, exact-DP floor flags and shadow-price
+segments drawn on the scale — flip-point banner, advisor, score race +
+60-order strip; choose bot A/B/seed, play/pause/step),
 **Replay** (reopen any duel from its seed, seed+hash poster, all 60 order
 cells pictured, step with why each was won/lost, fork any bid and
 re-referee the leg), **League** (12 bots, 66 pairs × 2 seat orders ×
@@ -76,12 +79,13 @@ order 1: validity is recomputed against the new capacity path, so later
 winners flip when capacity is spent or saved earlier. It reports the new
 duel total, the profit swing, how many winners changed and the first
 flipped order. `bestFork(log)` tries every order/seat/bid and headlines
-the largest swing. Staging duel (Orakel vs Zufall-fix, seed 3689, hash
-2F089BD7): leg 1 order 20 ties 11–11 and Seat 1 priority gives Orakel
-the crate (score 35–20), both advisor cells at TAKE (floor 8 ≤ ceiling
-12, EV positive both sides, P(win) 54%/49%); Orakel wins the duel 69–59
-and the flip point (leg 2 order 9, Zufall-fix PASS → 17) would make it
-61–67 with 1 winner flipped.
+the largest swing. Staging duel (Orakel vs Taktik v2, league #4, seed
+911, hash 143DA62F): leg 1 order 17 ties 11–11 on the price ruler and
+Seat 1 priority gives Orakel the crate (score 32–17), both advisor
+cells at TAKE (floors 9/8 ≤ ceiling 16, EV positive both sides, P(win)
+72%/49% at the same bid because Seat 1 wins ties); Orakel wins the
+duel 69–60 and the flip point (leg 1 order 9, Taktik v2 bidding 11
+instead of 12) would make it 63–65 with 1 winner flipped.
 
 ## Bot interface
 
@@ -131,7 +135,7 @@ node tests/engine.test.mjs
 ```
 
 Checks determinism, rule invariants over 240 seeds, nobody rate < 15%,
-fork-any-bid invariants + staging flip (69–59 → 61–67), league balance
+fork-any-bid invariants + staging flip (69–60 → 63–65), league balance
 (792 duels, no winless bot, pts = 3W+D, champion Orakel 286 pts, matrix
 pairs sum to 12, knockout champion/final), compare consistency
 (v2 ahead of v1 vs all 3 opponents, +193 score, 298 profit-changed orders,

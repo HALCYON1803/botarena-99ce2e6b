@@ -942,3 +942,120 @@ section.replay,section.league,section.compare,section.dev{padding:12px}
 .nextorders{white-space:nowrap}
 .botname7{margin-top:3px}
 .traj8,.strip8{padding:5px 14px 6px}
+
+/* ===== session 11: PRICE RULER focal + bigger cast + 3-face crate =====
+   The ruler is the law as an object: red hatch invalid, green valid,
+   both bids stacked on their tick, exact-DP floors flagged, shadow
+   segments drawn cost->floor. Robot 116x162 -> 142x199 (20.3% -> 24.9%
+   of the 800px frame height). Advisor slimmed to one line per cell —
+   floor/shadow now live on the ruler, the panel keeps TAKE/P(win)/EV. */
+.bot8 .bot7-portrait svg{width:142px;height:199px}
+.botname7{font-size:26px}
+.scoreposter7{font-size:32px}
+.stage7{grid-template-columns:300px 1fr 300px}
+/* crate: front + top face (lighter, sunlit) + side face (darker) */
+.crate11{position:relative;margin:15px 27px 0 2px}
+.crate-topface{position:absolute;left:13px;right:-27px;top:-15px;height:15px;z-index:0;
+ background:repeating-linear-gradient(90deg,rgba(61,36,12,.45) 0 3px,transparent 3px 46px),
+ linear-gradient(180deg,#d9a55c,#b57e3e);border:3px solid #3d240c;border-bottom:none;
+ clip-path:polygon(0 100%,27px 0,100% 0,calc(100% - 27px) 100%)}
+.crate-sideface{position:absolute;right:-27px;top:-15px;bottom:0;width:27px;z-index:0;
+ background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 3px,transparent 3px 34px),
+ linear-gradient(90deg,#6b421c,#4a2c10);border:3px solid #3d240c;border-left:none;
+ clip-path:polygon(0 15px,100% 0,100% calc(100% - 15px),0 100%)}
+.crate11 .crate{position:relative;z-index:1}
+.crate11 .crate-shadow{margin:3px 8px 0;height:18px;
+ background:radial-gradient(ellipse at center,rgba(61,36,12,.62),transparent 68%)}
+.envbid7{font-size:38px}
+.verdict7{font-size:17px;padding:5px 12px}
+/* price ruler */
+.ruler{margin-top:7px;padding:7px 16px 8px;border:3px solid #0f766e;
+ background:linear-gradient(180deg,#fffdf4,#fef9e7)}
+.rulerhead{display:flex;justify-content:space-between;align-items:baseline;gap:16px;white-space:nowrap}
+.rulerhead .ptitle{margin:0;font-size:15px;color:#0f766e}
+.rulerlaw{font-size:14px;font-weight:800;color:#713f12}
+.rscale{position:relative;height:96px;margin:2px 12px 0}
+.rzone{position:absolute;top:30px;height:36px;border:3px solid #3d2c10;overflow:hidden}
+.rzone span{position:absolute;top:2px;left:50%;transform:translateX(-50%);
+ font-size:15px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.rinvalid{background:repeating-linear-gradient(45deg,#fecaca 0 10px,#f87171 10px 20px);color:#7f1d1d}
+.rvalid{background:linear-gradient(180deg,#86efac,#4ade80);color:#14532d;border-left:none;border-right:none}
+.rvalid span{font-size:17px}
+.rhi span{font-size:14px}
+.rtick{position:absolute;top:30px;width:2px;height:36px;background:rgba(61,44,16,.45);transform:translateX(-1px)}
+.rnum{position:absolute;top:50px;transform:translateX(-50%);font-size:12.5px;font-weight:900;color:#3d2c10}
+.rshadow{position:absolute;height:8px;border-radius:4px;opacity:.85;z-index:2}
+.rshadow.seat1{top:33px;background:#0f766e}
+.rshadow.seat2{top:43px;background:#d97706}
+.rbound{position:absolute;top:26px;height:44px;width:4px;background:#17263b;transform:translateX(-2px);z-index:3}
+.rbound span{position:absolute;top:-1px;left:7px;font-size:12.5px;font-weight:900;color:#17263b;
+ background:#fffdf4;border:2px solid #17263b;border-radius:6px;padding:0 6px;white-space:nowrap}
+.rbound.rceil span{left:auto;right:7px}
+.rmarker{position:absolute;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:8px;
+ border:3px solid #17263b;border-radius:11px;padding:1px 14px 2px;white-space:nowrap;
+ box-shadow:0 5px 10px rgba(61,44,16,.35)}
+.rmarker b{font-size:27px;line-height:1.05}
+.rmarker span{font-size:13.5px;font-weight:900}
+.rmarker.rtop{top:0}
+.rmarker.rbot{top:66px}
+.rmarker.seat1{background:#14b8a6;color:#04211d}
+.rmarker.seat2{background:#f59e0b;color:#2a1802}
+.rmarker.rtop:after{content:"";position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);
+ border:6px solid transparent;border-top:8px solid #17263b}
+.rmarker.rbot:after{content:"";position:absolute;left:50%;top:-11px;transform:translateX(-50%);
+ border:6px solid transparent;border-bottom:8px solid #17263b}
+.rfloor{position:absolute;z-index:4;transform:translateX(-112%);white-space:nowrap;
+ font-size:13px;font-weight:900;background:#fffdf4;border-radius:8px;padding:1px 9px;line-height:1.25}
+.rfloor small{display:block;font-size:10.5px;font-weight:800;color:#5b6b82}
+.rfloor.seat1{top:1px;border:3px solid #0f766e;color:#0f766e}
+.rfloor.seat2{top:67px;border:3px solid #d97706;color:#92400e}
+.rulerfoot{display:flex;justify-content:space-between;align-items:center;gap:14px;
+ font-size:13.5px;font-weight:800;color:#334155;white-space:nowrap;margin-top:1px}
+.rseg.seat1{color:#0f766e}.rseg.seat2{color:#92400e}
+.rprofit{font-size:15px;color:#14532d}.rprofit b{font-size:18px}
+/* slim advisor: one line per cell */
+.advpanel7{margin-top:6px;padding:5px 14px 6px}
+.adv7{padding:3px 14px 4px}
+.adv7-floor{font-size:15.5px;margin:0}
+.adv7-floor b{font-size:17px}
+.adv8-ev{font-size:14px}
+.flipbanner{margin-top:6px;font-size:14.5px;padding:4px 12px}
+.bottom8{margin-top:6px}
+
+/* session 11 fit pass: verdict merged into the ruler head, crate label
+   slimmed (ruler states the valid range), deeper crate faces */
+.crate11{margin:21px 37px 0 2px}
+.crate-topface{right:-37px;top:-21px;height:21px;clip-path:polygon(0 100%,37px 0,100% 0,calc(100% - 37px) 100%)}
+.crate-sideface{right:-37px;top:-21px;width:37px;clip-path:polygon(0 21px,100% 0,100% calc(100% - 21px),0 100%)}
+.crate-top .pip{display:inline-block;width:25px;height:12px;vertical-align:middle;margin:0 2px;border:2px solid #3d240c}
+.crate10{padding:8px 18px 9px}
+.rfloor{transform:translateX(-120%)}
+.rshadow.seat1{top:31px}.rshadow.seat2{top:40px}
+.advformula{display:none}
+.advhead .ptitle{font-size:13px}
+.adv7-top{font-size:13.5px}
+.bot8 .chips{flex-wrap:nowrap}
+.bot8 .chips span{white-space:nowrap;font-size:11px;padding:2px 8px}
+.controls{padding:4px 12px}
+header{padding-bottom:5px}
+/* advisor one line per cell, title as a rail */
+.advgrid{grid-template-columns:78px minmax(0,1fr) minmax(0,1fr);align-items:stretch;margin-top:0}
+.adv7{font-size:13.5px;overflow:hidden}
+.advtitle{font-size:13px;font-weight:900;letter-spacing:1px;color:#92400e;
+ display:flex;align-items:center;line-height:1.25}
+.adv7{font-size:14.5px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.adv7 .advverdict{margin-left:auto;font-size:14px;padding:1px 10px}
+.advpanel7{padding:5px 14px}
+/* ruler scale compressed: zone 27..59, markers in the lanes */
+.rscale{height:86px}
+.rzone{top:27px;height:32px}
+.rtick{top:27px;height:32px}
+.rnum{top:44px}
+.rbound{top:23px;height:40px}
+.rshadow.seat1{top:29px}.rshadow.seat2{top:38px}
+.rmarker.rbot{top:59px}
+.rfloor.seat2{top:60px}
+.rscale{height:94px}
+.adv7{font-size:13px}
+.traj{height:20px}
+.flipbanner{padding:3px 12px}
