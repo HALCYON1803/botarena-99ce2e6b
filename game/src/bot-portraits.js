@@ -5,13 +5,13 @@ const P = {
   'sprint':    { body: '#0e7490', dark: '#155e75', trim: '#22d3ee', shape: 'slim',  acc: 'cap',    eye: 'dash',  mouth: 'grin',  feet: 'wheels' },
   'marge':     { body: '#7e22ce', dark: '#581c87', trim: '#facc15', shape: 'round', acc: 'bow',    eye: 'round', mouth: 'smile', feet: 'heels' },
   'taktik-v1': { body: '#166534', dark: '#14532d', trim: '#4ade80', shape: 'box',   acc: 'flag',   eye: 'square',mouth: 'flat',  feet: 'boots' },
-  'taktik-v2': { body: '#0f766e', dark: '#134e4a', trim: '#2dd4bf', shape: 'box',   acc: 'radar',  eye: 'scan',  mouth: 'flat',  feet: 'boots' },
+  'taktik-v2': { body: '#0f766e', dark: '#134e4a', trim: '#2dd4bf', shape: 'box',   acc: 'radar',  eye: 'scan',  mouth: 'flat',  feet: 'boots' }, // determined brows (scan)
   'zufall-fix':{ body: '#be185d', dark: '#831843', trim: '#f9a8d4', shape: 'hex',   acc: 'dice',   eye: 'spiral',mouth: 'o',     feet: 'wheels' },
   'geizhals':  { body: '#a16207', dark: '#713f12', trim: '#fde047', shape: 'safe',  acc: 'coin',   eye: 'narrow',mouth: 'smirk', feet: 'boots' },
   'waage':     { body: '#1d4ed8', dark: '#1e3a8a', trim: '#93c5fd', shape: 'round', acc: 'scale',  eye: 'round', mouth: 'flat',  feet: 'boots' },
   'endspurt':  { body: '#c2410c', dark: '#7c2d12', trim: '#fdba74', shape: 'box',   acc: 'rocket', eye: 'flame', mouth: 'grin',  feet: 'wheels' },
   'reserve':   { body: '#334155', dark: '#0f172a', trim: '#f8fafc', shape: 'tank',  acc: 'gauge',  eye: 'narrow',mouth: 'flat',  feet: 'boots' },
-  'orakel':    { body: '#5b21b6', dark: '#3b1478', trim: '#c4b5fd', shape: 'round', acc: 'oracle', eye: 'scan',  mouth: 'o',     feet: 'boots' },
+  'orakel':    { body: '#5b21b6', dark: '#3b1478', trim: '#c4b5fd', shape: 'round', acc: 'oracle', eye: 'oracle', mouth: 'o',     feet: 'boots' },
   'spiegel':   { body: '#0369a1', dark: '#0c4a6e', trim: '#bae6fd', shape: 'slim',  acc: 'mirror', eye: 'round', mouth: 'smile', feet: 'wheels' },
   'blitz':     { body: '#b45309', dark: '#78350f', trim: '#fde047', shape: 'hex',   acc: 'bolt',   eye: 'flame', mouth: 'grin',  feet: 'wheels' },
 };
@@ -25,7 +25,15 @@ function eyes(kind, trim) {
   const e = (cx, inner) => `<circle cx="${cx}" cy="52" r="10" fill="#0b1626" stroke="${trim}" stroke-width="3"/>${inner(cx)}`;
   if (kind === 'dash') return e(45, (c) => `<rect x="${c - 6}" y="49" width="12" height="5" rx="2" fill="#fff"/>`) + e(75, (c) => `<rect x="${c - 6}" y="49" width="12" height="5" rx="2" fill="#fff"/>`);
   if (kind === 'square') return `<rect x="35" y="43" width="17" height="17" fill="#0b1626" stroke="${trim}" stroke-width="3"/><rect x="68" y="43" width="17" height="17" fill="#0b1626" stroke="${trim}" stroke-width="3"/><circle cx="43" cy="51" r="4" fill="#fff"/><circle cx="76" cy="51" r="4" fill="#fff"/>`;
-  if (kind === 'scan') return e(45, (c) => `<circle cx="${c + 3}" cy="52" r="4" fill="#fff"/>`) + e(75, (c) => `<circle cx="${c + 3}" cy="52" r="4" fill="#fff"/><circle cx="75" cy="52" r="15" fill="none" stroke="${trim}" stroke-width="2" stroke-dasharray="4 4"/>`);
+  // scan = Taktik v2: pupils locked on the crate, brows angled in —
+  // the determined challenger. oracle = Orakel: wide violet irises,
+  // raised arc brows, lashes — calm, already seen the future bids.
+  if (kind === 'scan') return e(45, (c) => `<circle cx="${c + 3}" cy="52" r="4" fill="#fff"/>`) + e(75, (c) => `<circle cx="${c + 3}" cy="52" r="4" fill="#fff"/><circle cx="75" cy="52" r="15" fill="none" stroke="${trim}" stroke-width="2" stroke-dasharray="4 4"/>`)
+    + `<path d="M33 36 L56 43 M87 36 L64 43" stroke="#0b1626" stroke-width="6" stroke-linecap="round"/>`;
+  if (kind === 'oracle') return e(45, (c) => `<circle cx="${c}" cy="52" r="6.5" fill="#7c3aed"/><circle cx="${c - 2}" cy="49" r="2.4" fill="#fff"/>`)
+    + e(75, (c) => `<circle cx="${c}" cy="52" r="6.5" fill="#7c3aed"/><circle cx="${c - 2}" cy="49" r="2.4" fill="#fff"/>`)
+    + `<path d="M33 38 q12 -8 24 -2 M63 36 q12 -6 24 2" fill="none" stroke="#0b1626" stroke-width="5" stroke-linecap="round"/>`
+    + `<path d="M34 44 l-6 -4 M86 44 l6 -4" stroke="#0b1626" stroke-width="4" stroke-linecap="round"/>`;
   if (kind === 'spiral') return e(45, (c) => `<circle cx="${c}" cy="52" r="6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="${c}" cy="52" r="2" fill="#fff"/>`) + e(75, (c) => `<circle cx="${c}" cy="52" r="6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="${c}" cy="52" r="2" fill="#fff"/>`);
   if (kind === 'flame') return e(45, (c) => `<path d="M${c} 42 q6 8 0 14 q-6 -6 0 -14" fill="#fb923c"/>`) + e(75, (c) => `<path d="M${c} 42 q6 8 0 14 q-6 -6 0 -14" fill="#fb923c"/>`);
   return e(45, (c) => `<circle cx="${c}" cy="52" r="4.5" fill="#fff"/>`) + e(75, (c) => `<circle cx="${c}" cy="52" r="4.5" fill="#fff"/>`);
@@ -129,15 +137,21 @@ export function botPortraitSvg(botId, size = 150) {
   // seams + rivets, arm segment rings, hatch texture in the shadow
   // mass, and a soft envelope shadow. All low-alpha so eyes/mouth and
   // the silhouette stay readable at thumb25 and grayscale.
+  // Session 16: at 266px tall the wash rectangles showed hard edges
+  // against the warehouse. Both gradients now fade to zero at the
+  // frame edge (key light radial falloff, shadow mass capped lower),
+  // so only the body carries the shading, no visible box.
   const shade = `<defs><radialGradient id="key-${botId}" cx="30%" cy="16%" r="88%">`
-    + `<stop offset="0%" stop-color="#fff7dd" stop-opacity=".42"/>`
+    + `<stop offset="0%" stop-color="#fff7dd" stop-opacity=".40"/>`
     + `<stop offset="52%" stop-color="#fff7dd" stop-opacity="0"/>`
-    + `<stop offset="100%" stop-color="#1a0f05" stop-opacity=".34"/></radialGradient>`
+    + `<stop offset="82%" stop-color="#1a0f05" stop-opacity=".10"/>`
+    + `<stop offset="100%" stop-color="#1a0f05" stop-opacity="0"/></radialGradient>`
     + `<linearGradient id="mass-${botId}" x1="0" y1="0" x2="1" y2="0">`
-    + `<stop offset="58%" stop-color="#120a04" stop-opacity="0"/>`
-    + `<stop offset="100%" stop-color="#120a04" stop-opacity=".38"/></linearGradient></defs>`
-    + `<rect x="6" y="0" width="114" height="168" fill="url(#key-${botId})"/>`
-    + `<rect x="6" y="0" width="114" height="168" fill="url(#mass-${botId})"/>`
+    + `<stop offset="55%" stop-color="#120a04" stop-opacity="0"/>`
+    + `<stop offset="88%" stop-color="#120a04" stop-opacity=".22"/>`
+    + `<stop offset="100%" stop-color="#120a04" stop-opacity=".06"/></linearGradient></defs>`
+    + `<rect x="2" y="0" width="122" height="168" fill="url(#key-${botId})"/>`
+    + `<rect x="2" y="0" width="122" height="168" fill="url(#mass-${botId})"/>`
     // specular streaks: head dome + torso shoulder, key light upper-left
     + `<path d="M36 34 q10 -9 24 -8" fill="none" stroke="rgba(255,250,230,.75)" stroke-width="5" stroke-linecap="round"/>`
     + `<path d="M40 92 q8 -5 18 -4" fill="none" stroke="rgba(255,250,230,.5)" stroke-width="4" stroke-linecap="round"/>`
@@ -153,10 +167,13 @@ export function botPortraitSvg(botId, size = 150) {
     + `<path d="M94 78 l9 5 M99 64 l9 4" stroke="rgba(0,0,0,.35)" stroke-width="3" stroke-linecap="round"/>`
     + `<path d="M26 108 l9 4 M22 122 l9 4" stroke="rgba(0,0,0,.30)" stroke-width="3" stroke-linecap="round"/>`
     // rim light on the crate side + hatch in the shadow mass
-    + `<path d="M96 30 q14 40 4 96" fill="none" stroke="${p.trim}" stroke-width="5" stroke-linecap="round" opacity=".6"/>`
+    + `<path d="M96 30 q14 40 4 96" fill="none" stroke="${p.trim}" stroke-width="7" stroke-linecap="round" opacity=".8"/>`
+    + `<path d="M24 34 q-8 44 2 92" fill="none" stroke="rgba(255,244,214,.55)" stroke-width="5" stroke-linecap="round"/>`
     + `<path d="M88 104 l10 6 M86 114 l10 6 M86 124 l9 5" stroke="rgba(0,0,0,.30)" stroke-width="2.2" stroke-linecap="round"/>`
     + `<path d="M24 118 l14 8 M22 128 l14 8 M24 138 l12 7" stroke="rgba(0,0,0,.28)" stroke-width="2.4" stroke-linecap="round"/>`;
   return `<svg viewBox="0 0 126 176" width="${size}" height="${Math.round(size * 1.4)}" role="img" aria-label="${botId}">`
-    + `<ellipse cx="60" cy="170" rx="46" ry="6" fill="rgba(0,0,0,.5)"/>`
+    // grounded: wide soft cast shadow + dark contact core under the feet
+    + `<ellipse cx="62" cy="171" rx="54" ry="7" fill="rgba(61,36,12,.38)"/>`
+    + `<ellipse cx="60" cy="170" rx="40" ry="5" fill="rgba(30,16,4,.55)"/>`
     + inner + shade + legs(p.feet, p) + '</svg>';
 }

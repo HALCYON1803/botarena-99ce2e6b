@@ -61,14 +61,17 @@ function envelope(bid, valid, winner, seat, otherBid) {
 }
 // Arena bot: big unboxed portrait standing on the warehouse floor facing
 // the crate, score poster beside the name, vertical capacity tank on the
-// outer edge. No panel box around the cast.
+// outer edge. No panel box around the cast. Session 16 focal restructure:
+// name + score share ONE head row (was a 114px stack) so the portrait
+// itself grows 134x188 -> 190x266 and the cast, not the chrome, owns
+// shot 1 at thumbnail size. Score sits on the crate side of the head.
 function botCard(bot, seat, score, cap) {
   const tank = capTankV(cap, seat === 1 ? 'cyan' : 'amber');
   const body = `<div class="bot7-main">
-      <div class="bot7-head"><div><div class="seatlabel">SEAT ${seat}${seat === 1 ? ' · tie priority' : ' · challenger'}</div>
+      <div class="bot7-head"><div class="bot7-id"><div class="seatlabel">SEAT ${seat}${seat === 1 ? ' · tie priority' : ' · challenger'}</div>
       <div class="botname7" style="color:${bot.color}">${bot.name}</div></div>
       <div class="scoreposter7">${score}<small>score</small></div></div>
-      <div class="bot7-portrait">${botPortraitSvg(bot.id, 150)}</div>
+      <div class="bot7-portrait">${botPortraitSvg(bot.id, 190)}</div>
     </div>`;
   return `<div class="bot8 seat${seat}">${seat === 1 ? tank + body : body + tank}</div>`;
 }
