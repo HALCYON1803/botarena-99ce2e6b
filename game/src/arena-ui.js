@@ -85,29 +85,21 @@ function flipBanner(log) {
     total ${f.oldTotalA}–${f.oldTotalB} → <b>${f.totalA}–${f.totalB}</b> (${name} ${f.swing >= 0 ? '+' : ''}${f.swing},
     ${f.winnersChanged} winner${f.winnersChanged === 1 ? '' : 's'} flip, first at order ${f.firstFlipIndex + 1})</div>`;
 }
-// 60-cell strip: both legs pictured, winner colour per order.
+// 60-cell strip: both legs pictured, winner colour per order, and each
+// cell carries the profit that order paid (+5) or a dash for nobody —
+// the strip is a ledger, not just order numbers (session 12 poster pass:
+// cells grew from 16px order tags to 30px profit tags readable at
+// thumb25, matching the price-ruler focal above them).
 function strip60(log, curLeg, curIndex) {
   const row = (legEntries, legNo) => `<div class="striprow"><span class="striplabel">LEG ${legNo}</span>${
-    legEntries.map((x) => `<i class="scell ${x.winnerSeat === 1 ? 'w1' : x.winnerSeat === 2 ? 'w2' : 'wn'} ${legNo === curLeg && x.index === curIndex ? 'cur' : ''}" title="order ${x.index + 1}">${x.index + 1}</i>`).join('')}</div>`;
+    legEntries.map((x) => `<i class="scell ${x.winnerSeat === 1 ? 'w1' : x.winnerSeat === 2 ? 'w2' : 'wn'} ${legNo === curLeg && x.index === curIndex ? 'cur' : ''}" title="order ${x.index + 1}">${x.winnerSeat ? '+' + x.profit : '–'}</i>`).join('')}</div>`;
   return `<div class="strip60">${row(log.legs[0].entries, 1)}${row(log.legs[1].entries, 2)}
-    <div class="stripnote">60 orders pictured · teal Seat 1 · amber Seat 2 · grey nobody · ring = current</div></div>`;
+    <div class="stripnote">60 orders pictured · cell = profit paid · teal Seat 1 · amber Seat 2 · grey nobody · ring = order ${curIndex + 1}</div></div>`;
 }
-function trajectory(log, upto) {
-  // pixel-space viewBox matching the rendered box, so labels are not
-  // stretched by preserveAspectRatio="none"
-  const entries = log.legs[0].entries.slice(0, upto);
-  const maxScore = Math.max(10, ...entries.map((e) => Math.max(e.scoreAfter[0], e.scoreAfter[1])));
-  const X = (i) => 16 + (i / 29) * 560, Y = (v) => 42 - (v / maxScore) * 30;
-  const pts = (seat) => entries.map((e, i) => `${X(i).toFixed(1)},${Y(e.scoreAfter[seat]).toFixed(1)}`).join(' ');
-  const marks = [0, Math.floor((upto - 1) / 2), upto - 1].filter((v, i, a) => a.indexOf(v) === i);
-  const dots = marks.map((i) => [0, 1].map((seat) =>
-    `<circle cx="${X(i)}" cy="${Y(entries[i].scoreAfter[seat])}" r="3.2" fill="${seat ? '#f59e0b' : '#22d3ee'}" stroke="#0d1c30" stroke-width="1.2"/>`).join('')).join('');
-  const labels = marks.map((i) => `<text x="${X(i)}" y="53" font-size="10" fill="#9db8d6" text-anchor="middle">#${i + 1}</text>`).join('');
-  return `<svg class="traj" viewBox="0 0 592 56" preserveAspectRatio="none">
-    ${[0.25, 0.5, 0.75, 1].map((f) => `<line x1="16" x2="576" y1="${Y(maxScore * f)}" y2="${Y(maxScore * f)}" stroke="#cbd5e1" stroke-width="1"/>`).join('')}
-    <polyline points="${pts(0)}" fill="none" stroke="#22d3ee" stroke-width="2.6"/>
-    <polyline points="${pts(1)}" fill="none" stroke="#f59e0b" stroke-width="2.6"/>${dots}${labels}</svg>`;
-}
+// Session 12 removed the 20px trajectory sparkline: at shot size it was
+// an invisible flat line stealing a band from the poster hierarchy.
+// The score race now reads from the score posters + the full-width
+// 60-cell profit strip, both legible at thumb25.
 const fmtShadow = (x) => x.toFixed(2).replace(/0$/, '');
 const regretTxt = (r) => r.regretKind === 'won-below-floor'
   ? `won below floor: −${r.regret} vs oracle`
@@ -213,13 +205,11 @@ function arenaScreen(log) {
    ${priceRuler(log, e, [A.name, B.name])}
    ${flipBanner(log)}
    ${advisorPanel(log, 0, e, [A.name, B.name], [A.id, B.id])}
-   <div class="bottom8">
-     <div class="panel traj8"><span class="ptitle">SCORE RACE · leg 1 #${cur + 1}</span>
+   <div class="panel strip8 strip12">
+     <div class="striphead"><span class="ptitle">SCORE RACE · leg 1 order ${cur + 1}</span>
        <span class="trajlabels"><b class="cyan">${A.name} ${e.scoreAfter[0]}</b> vs <b class="amber">${B.name} ${e.scoreAfter[1]}</b>
-       · tank after ${e.capAfter[0]} vs ${e.capAfter[1]} · duel ${log.totalA}–${log.totalB}</span>
-       ${trajectory(log, cur + 1)}</div>
-     <div class="panel strip8">${strip60(log, 1, cur)}</div>
-   </div>
+       · capacity after ${e.capAfter[0]} vs ${e.capAfter[1]} · duel total <b>${log.totalA}–${log.totalB}</b></span></div>
+     ${strip60(log, 1, cur)}</div>
   </section>`;
 }
 

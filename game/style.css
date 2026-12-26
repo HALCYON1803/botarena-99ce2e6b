@@ -1059,3 +1059,74 @@ header{padding-bottom:5px}
 .adv7{font-size:13px}
 .traj{height:20px}
 .flipbanner{padding:3px 12px}
+
+/* ===== session 12: POSTER HIERARCHY restructure (shot 1) =====
+   Gap vs fresh Feed anchor (gentle-badger-68, 26/12): our systems lead
+   (12 bots/792/knockout/fork) but shot 1 read as 7 stacked dashboard
+   bands — score 32px, bid 38px, strip cells 16px, a 20px trajectory
+   line, ruler VALID label colliding with the stacked tie markers.
+   Restructure: trajectory band deleted, strip goes full width with
+   30px profit cells, cast/score/bid scale up to poster size, ruler
+   zone label moved out of the marker lane. One focal stack:
+   bots+crate -> bid envelopes -> price ruler -> flip -> advisor ->
+   profit strip. */
+.bot8 .bot7-portrait svg{width:146px;height:204px}
+.stage7{grid-template-columns:312px 1fr 312px}
+.botname7{font-size:27px;white-space:nowrap}
+.scoreposter7{font-size:40px;padding:1px 12px 3px}
+.seatlabel{font-size:12.5px;white-space:nowrap}
+.envbid7{font-size:46px;line-height:1.02}
+.envlabel{font-size:13px}
+.envnote{font-size:14.5px}
+.craterow{font-size:21px}
+.craterow b{font-size:30px}
+.crate-top{font-size:14.5px}
+.ruler{margin-top:8px;padding:8px 18px 9px}
+.rulerhead .ptitle{font-size:17px}
+.rulerlaw{font-size:15.5px}
+.rscale{height:96px}
+.rzone{top:29px;height:34px}
+.rtick{top:29px;height:34px}
+.rnum{top:48px;font-size:13px}
+.rbound{top:25px;height:42px}
+.rshadow.seat1{top:32px}.rshadow.seat2{top:41px}
+.rmarker b{font-size:30px}
+.rmarker span{font-size:14px}
+.rmarker.rbot{top:65px}
+.rfloor{font-size:13.5px}
+.rfloor.seat2{top:66px}
+.rvalid span{display:none}
+.rinvalid span{font-size:14px}
+.rulerfoot{font-size:14.5px}
+.flipbanner{font-size:15.5px;padding:5px 14px;margin-top:6px}
+.advpanel7{padding:6px 14px;margin-top:6px}
+.adv7{font-size:14px;gap:4px}
+.advtitle{font-size:13.5px}
+.strip12{margin-top:6px;padding:6px 16px 7px}
+.striphead{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.striphead .ptitle{margin:0;font-size:15px}
+.striphead .trajlabels{font-size:15.5px}
+.strip12 .striprow{gap:3px;margin:3px 0}
+.strip12 .striplabel{font-size:13px;width:48px}
+.strip12 .scell{height:27px;font-size:13.5px;border-radius:6px}
+.strip12 .stripnote{font-size:13px;margin-top:4px}
+.controls{padding:3px 12px;margin-bottom:4px}
+header{padding-bottom:3px}
+/* session 12 fit: name clear of tank, advisor verdict inside cell,
+   ruler foot merged into advisor (shadow segment already priced there) */
+.bot7-main{flex:1;min-width:0}
+.botname7{font-size:25px}
+.bot8 .bot7-portrait svg{width:134px;height:188px}
+.scoreposter7{font-size:37px}
+.envbid7{font-size:42px}
+.env7{padding:3px}
+.crate10{padding:6px 16px 7px}
+.craterow{font-size:19px}.craterow b{font-size:27px}
+.rulerfoot{display:none}
+.rscale{height:92px}
+.adv7{font-size:13px}
+.advgrid{grid-template-columns:72px minmax(0,1fr) minmax(0,1fr)}
+.strip12 .scell{height:24px;font-size:13px}
+.flipbanner{font-size:15px;padding:4px 12px}
+.bot8.seat1 .bot7-main{margin-left:8px}
+.bot8.seat2 .bot7-main{margin-right:8px}
