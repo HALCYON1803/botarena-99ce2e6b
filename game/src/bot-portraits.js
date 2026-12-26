@@ -11,6 +11,9 @@ const P = {
   'waage':     { body: '#1d4ed8', dark: '#1e3a8a', trim: '#93c5fd', shape: 'round', acc: 'scale',  eye: 'round', mouth: 'flat',  feet: 'boots' },
   'endspurt':  { body: '#c2410c', dark: '#7c2d12', trim: '#fdba74', shape: 'box',   acc: 'rocket', eye: 'flame', mouth: 'grin',  feet: 'wheels' },
   'reserve':   { body: '#334155', dark: '#0f172a', trim: '#f8fafc', shape: 'tank',  acc: 'gauge',  eye: 'narrow',mouth: 'flat',  feet: 'boots' },
+  'orakel':    { body: '#5b21b6', dark: '#3b1478', trim: '#c4b5fd', shape: 'round', acc: 'oracle', eye: 'scan',  mouth: 'o',     feet: 'boots' },
+  'spiegel':   { body: '#0369a1', dark: '#0c4a6e', trim: '#bae6fd', shape: 'slim',  acc: 'mirror', eye: 'round', mouth: 'smile', feet: 'wheels' },
+  'blitz':     { body: '#b45309', dark: '#78350f', trim: '#fde047', shape: 'hex',   acc: 'bolt',   eye: 'flame', mouth: 'grin',  feet: 'wheels' },
 };
 function headPath(shape) {
   if (shape === 'round') return '<ellipse cx="60" cy="52" rx="34" ry="30"/>';
@@ -36,6 +39,9 @@ function accessory(kind, trim) {
     case 'dice': return `<rect x="43" y="0" width="34" height="34" rx="7" fill="#fff" transform="rotate(-10 60 17)"/><circle cx="52" cy="11" r="4" fill="#be185d"/><circle cx="68" cy="23" r="4" fill="#be185d"/><circle cx="52" cy="25" r="4" fill="#0b1626"/>`;
     case 'scale': return `<rect x="58" y="4" width="4" height="24" fill="#e8f2ff"/><rect x="16" y="8" width="88" height="5" rx="2" fill="${trim}"/><path d="M22 13 l-9 16 h18 Z" fill="${trim}"/><path d="M98 13 l-9 16 h18 Z" fill="${trim}"/>`;
     case 'rocket': return `<path d="M98 128 q24 -38 6 -70 q-22 24 -20 60 Z" fill="${trim}"/><path d="M94 122 q11 16 2 30 q-13 -11 -9 -27Z" fill="#facc15"/>`;
+    case 'oracle': return `<circle cx="60" cy="8" r="13" fill="#ede9fe" stroke="${trim}" stroke-width="4"/><circle cx="60" cy="8" r="6" fill="#7c3aed"/><circle cx="60" cy="8" r="2.4" fill="#fff"/><path d="M60 21 v7" stroke="${trim}" stroke-width="5"/>`;
+    case 'mirror': return `<rect x="86" y="-2" width="30" height="42" rx="14" fill="#e0f2fe" stroke="${trim}" stroke-width="4" transform="rotate(12 101 19)"/><path d="M94 6 l14 26 M104 2 l12 22" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round"/>`;
+    case 'bolt': return `<polygon points="68,-4 44,26 60,26 50,48 80,14 63,14" fill="#fde047" stroke="#92400e" stroke-width="3"/>`;
     default: return '';
   }
 }

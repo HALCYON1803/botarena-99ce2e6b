@@ -73,10 +73,17 @@ function playLeg(botSeat1, botSeat2, orders, seed, leg) {
   const entries = [];
   for (const order of orders) {
     const bids = bots.map((bot, i) => {
+      // Revealed history of this leg: bids are shown after each order, so a
+      // bot may legitimately model its opponent from past revealed bids.
+      // Future orders are never in the visible state.
       const visibleState = {
         orderIndex: order.index, size: order.size, ceiling: order.ceiling, cost: order.cost,
         capacityLeft: cap[i], ordersLeft: ORDERS_PER_LEG - order.index, seat: i + 1,
         myScore: score[i], oppScore: score[1 - i], rng: rngs[i],
+        oppBids: entries.map((e) => ({ size: e.size, ceiling: e.ceiling, cost: e.cost,
+          bid: i === 0 ? e.bid2 : e.bid1, valid: i === 0 ? e.valid2 : e.valid1 })),
+        myBids: entries.map((e) => ({ size: e.size, ceiling: e.ceiling, cost: e.cost,
+          bid: i === 0 ? e.bid1 : e.bid2, valid: i === 0 ? e.valid1 : e.valid2 })),
       };
       const bid = bot.bid(visibleState);
       return bid === undefined ? null : bid;
@@ -129,6 +136,79 @@ export function runDuel(botA, botB, seed) {
   log.shortHash = log.hash.slice(0, 8);
   return log;
 }
+// Fork-any-bid: change ONE recorded bid (or pass) on one order of one leg,
+// keep every other recorded bid, and re-referee the whole leg from order 1:
+// validity is recomputed against the new capacity path, so later winners
+// can flip when capacity is spent or saved earlier. Returns the forked leg,
+// the new duel totals, the profit swing for the forked bot, and the first
+// order whose winner changed.
+export function forkBid(log, legIndex, orderIndex, seat, newBid) {
+  const leg = log.legs[legIndex];
+  const cap = [START_CAPACITY, START_CAPACITY], score = [0, 0];
+  const entries = leg.entries.map((e, i) => {
+    const bids = [e.bid1, e.bid2];
+    if (i === orderIndex) bids[seat - 1] = newBid;
+    const valid = bids.map((bid, s) => isValidBid(bid, e, cap[s]));
+    let winnerSeat = 0;
+    if (valid[0] && valid[1]) winnerSeat = bids[0] <= bids[1] ? 1 : 2;
+    else if (valid[0]) winnerSeat = 1;
+    else if (valid[1]) winnerSeat = 2;
+    let profit = 0;
+    if (winnerSeat) {
+      const w = winnerSeat - 1;
+      profit = bids[w] - e.cost;
+      cap[w] -= e.size;
+      score[w] += profit;
+    }
+    return { ...e, bid1: bids[0], bid2: bids[1], valid1: valid[0], valid2: valid[1],
+      winnerSeat, winnerBotId: winnerSeat ? (winnerSeat === 1 ? leg.seat1BotId : leg.seat2BotId) : null,
+      profit, capAfter: [...cap], scoreAfter: [...score] };
+  });
+  entries.forEach((e) => { e.why = explainOrder(e); });
+  const other = log.legs[1 - legIndex];
+  const forkedIsA = (legIndex === 0) === (seat === 1);
+  const legScoreA = legIndex === 0 ? score[0] : score[1];
+  const legScoreB = legIndex === 0 ? score[1] : score[0];
+  const totalA = legScoreA + (legIndex === 0 ? other.legScore[1] : other.legScore[0]);
+  const totalB = legScoreB + (legIndex === 0 ? other.legScore[0] : other.legScore[1]);
+  const changed = entries.filter((e, i) => e.winnerSeat !== leg.entries[i].winnerSeat);
+  return {
+    legIndex, orderIndex, seat, newBid,
+    oldBid: seat === 1 ? leg.entries[orderIndex].bid1 : leg.entries[orderIndex].bid2,
+    entries, legScore: score, capLeft: cap,
+    totalA, totalB, oldTotalA: log.totalA, oldTotalB: log.totalB,
+    swing: forkedIsA ? totalA - log.totalA : totalB - log.totalB,
+    oppSwing: forkedIsA ? totalB - log.totalB : totalA - log.totalA,
+    flipsWinner: (log.totalA - log.totalB) * (totalA - totalB) < 0
+      || (log.totalA === log.totalB) !== (totalA === totalB),
+    winnersChanged: changed.length,
+    firstFlipIndex: changed.length ? changed[0].index : null,
+  };
+}
+
+// Flip-point search: try every single-bid change in the duel (both legs,
+// both seats, every legal bid plus pass) and return the fork with the
+// largest profit swing for the bot that changes its bid. If any fork flips
+// the duel winner, the best flipping fork wins the headline.
+export function bestFork(log) {
+  let best = null, bestFlip = null;
+  for (let legIndex = 0; legIndex < 2; legIndex++) {
+    for (const e of log.legs[legIndex].entries) {
+      for (const seat of [1, 2]) {
+        const oldBid = seat === 1 ? e.bid1 : e.bid2;
+        for (let bid = e.cost; bid <= e.ceiling; bid++) {
+          const newBid = bid === e.cost ? null : bid; // cost itself = pass slot
+          if (newBid === oldBid) continue;
+          const f = forkBid(log, legIndex, e.index, seat, newBid);
+          if (!best || f.swing > best.swing) best = f;
+          if (f.flipsWinner && (!bestFlip || f.swing > bestFlip.swing)) bestFlip = f;
+        }
+      }
+    }
+  }
+  return bestFlip || best;
+}
+
 export function assertDuelInvariants(log) {
   const errs = [];
   if (log.orders.length !== 30) errs.push('orders != 30');

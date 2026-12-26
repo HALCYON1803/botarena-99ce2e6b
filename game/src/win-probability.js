@@ -2,8 +2,8 @@
 //
 // The exact-DP advisor (capacity-advisor.js) prices capacity: floor bid and
 // shadow price. It does not price the opponent. This module does: it plays
-// every ordered pair of the 9 bots on 5 sample seeds
-// (both legs of every duel = 360 duels, 43,200 seat-bids) and records every
+// every ordered pair of the 12 bots on 5 sample seeds
+// (both legs of every duel = 660 duels, 79,200 seat-bids) and records every
 // valid bid each bot actually made, keyed by order size and headroom
 // (ceiling - cost) bucket. For a candidate bid against a named opponent:
 //

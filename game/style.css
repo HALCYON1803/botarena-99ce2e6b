@@ -541,3 +541,258 @@ section.arena,section.replay,section.league,section.compare{padding:10px 12px}
 .devstrip .ptitle{font-size:12px}
 .comparehead .dim{font-size:12px}
 .rcell span{font-size:13px}
+
+/* ===== session 8: bright warehouse, 12 bots, fork-any-bid =====
+   Light daytime depot separates the entry from the dark-dashboard field:
+   cream sky, white panels, navy text, teal/amber seats, gold ceiling. */
+body{background:#f3e9d2;color:#17263b}
+#app{background:linear-gradient(180deg,#fdf6e0,#f3e9d2 55%,#ecd9ae)}
+.logo{color:#0f766e;text-shadow:0 3px 0 #99f6e4}
+.logo span{color:#d97706;text-shadow:0 3px 0 #fde68a}
+.tagline small{color:#5b6b82}
+.seedposter{background:#fffdf4;border-color:#d97706;color:#17263b}
+.seedposter b{color:#b45309}.hash{color:#15803d!important}
+button,select,input,.filebtn{background:#fffdf4;color:#17263b;border-color:#c9b48a}
+button:hover,.filebtn:hover{border-color:#0f766e}
+nav button.on{background:#f59e0b;color:#1a1205;border-color:#b45309}
+.panel{background:rgba(255,253,244,.96);border-color:#d8c49a;box-shadow:0 6px 16px rgba(120,84,20,.14)}
+.ptitle{color:#7c5a1e}.dim{color:#5b6b82}
+.cyan{color:#0f766e}.amber{color:#d97706}
+section.arena,section.replay,section.league,section.compare{background:transparent}
+.bg{background:linear-gradient(#bfe8dd 0 34%,#f7ead0 34% 62%,#c99a5b 62% 100%)}
+.rack{opacity:.85}
+.rackback{top:44px;height:170px}
+.lamp{background:radial-gradient(ellipse at 50% 0,rgba(255,214,90,.75),transparent 70%)}
+.floor{background:repeating-linear-gradient(90deg,rgba(90,55,15,.25) 0 3px,transparent 3px 110px),
+ repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0 2px,transparent 2px 34px),
+ linear-gradient(#d9ae72,#a9763c)}
+.lane{background:repeating-linear-gradient(90deg,#fff7dd 0 46px,transparent 46px 92px);opacity:.55}
+.controls{background:rgba(255,253,244,.92)}
+.leglabel b{color:#b45309}
+/* unboxed cast on the floor */
+.stage7{grid-template-columns:292px 1fr 292px}
+.bot8{display:flex;gap:8px;padding:4px 6px;text-align:left}
+.bot8 .bot7-portrait svg{width:150px;height:210px;filter:drop-shadow(0 12px 10px rgba(90,55,15,.4))}
+.botname7{font-size:31px}
+.scoreposter7{color:#17263b;font-size:48px}
+.scoreposter7 small{color:#5b6b82}
+.seatlabel{color:#5b6b82}
+.chips span{background:#fff7dd;border-color:#d8c49a;color:#5b4320}
+.tankv-pips{background:rgba(255,253,244,.92);border-color:#c9b48a}
+.vpip{background:#e7dcc0}.vpip.cyan{background:#14b8a6;box-shadow:none}.vpip.amber{background:#f59e0b;box-shadow:none}
+.vpip.off{background:#e7dcc0}
+.tankv b{color:#17263b}.tankv b small{color:#5b6b82}
+.vs{color:#b45309;text-shadow:0 2px 0 #fff7dd}
+.verdict{background:#dcfce7;border-color:#16a34a;color:#14532d}
+.verdict b{color:#15803d}
+.nextorders{display:flex;gap:6px;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#7c5a1e}
+.nextorders span{background:#fffdf4;border:2px solid #d8c49a;border-radius:8px;padding:3px 9px;color:#17263b}
+.flipbanner{margin-top:8px;background:linear-gradient(90deg,#fef3c7,#fde68a);border:3px solid #d97706;
+ border-radius:12px;padding:7px 14px;font-size:17px;font-weight:800;text-align:center;color:#713f12}
+.flipbanner b{color:#92400e;font-size:19px}
+.advisor{background:rgba(255,253,244,.96);border-color:#d97706}
+.advhead .ptitle{color:#92400e}.advformula{color:#5b6b82}
+.advcell{background:#fffdf4;border-color:#d8c49a}
+.adv7-top{color:#5b6b82}.adv7-top b:first-child{color:#17263b}
+.adv7-floor b{color:#15803d}.nofloor{color:#dc2626}
+.adv8-ev{font-size:15px;font-weight:700;color:#334155}
+.good{color:#15803d}.bad{color:#dc2626}
+.bottom8{display:grid;grid-template-columns:1.15fr 1fr;gap:10px;margin-top:8px}
+.traj8,.strip8{padding:7px 14px 8px}
+.traj8 .ptitle{display:inline;margin:0}
+.trajlabels{color:#5b6b82;font-size:14px;font-weight:700;margin-left:12px}
+.traj{background:#fffdf4;height:52px;width:100%}
+.striprow{display:flex;align-items:center;gap:2.5px;margin:2px 0}
+.striplabel{font-size:12px;font-weight:900;color:#7c5a1e;width:44px;flex:none}
+.scell{flex:1;height:24px;border-radius:5px;background:#e7dcc0;color:#fff;font-style:normal;
+ font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.scell.w1{background:#14b8a6}.scell.w2{background:#f59e0b}.scell.wn{background:#b6a888}
+.scell.cur{outline:3px solid #17263b;outline-offset:1px}
+.stripnote{font-size:12px;font-weight:700;color:#5b6b82;margin-top:3px}
+/* replay fork */
+.bigseed{color:#17263b}.bigseed b{color:#b45309}
+.rcell{background:#fffdf4;border-color:#d8c49a;color:#17263b}
+.rcell span{color:#5b6b82}.rcell.w1{border-color:#14b8a6}.rcell.w1 em{color:#0f766e}
+.rcell.w2{border-color:#f59e0b}.rcell.w2 em{color:#d97706}.rcell.wn{color:#8a7a55}
+.rcell.cur{background:#facc15;color:#1a1205;border-color:#92400e}
+.forkpanel{margin-top:9px;background:linear-gradient(180deg,#fef3c7,#fff7dd);border:3px solid #d97706;border-radius:12px;padding:9px 14px}
+.forkhead{font-size:17px;font-weight:900;color:#713f12}
+.forkhead b{font-size:22px;color:#92400e}
+.forkposter{font-size:19px;font-weight:800;color:#17263b;margin:3px 0 7px}
+.forkposter b{font-size:30px;color:#b45309}
+.forkposter span{display:block;font-size:14px;font-weight:700;color:#5b4320}
+.forkcontrols{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:800}
+.forkcontrols input{width:58px;padding:5px 8px}
+.forkcontrols select{padding:5px 8px}
+.forkcontrols button{padding:6px 12px;background:#f59e0b;border-color:#b45309;color:#1a1205}
+.whyadvisor{background:#fffdf4;border-color:#d97706}
+.whyadvisor .ptitle{color:#92400e}
+.regretposter{color:#92400e}.regretposter b{color:#17263b}.regretposter small{color:#5b6b82}
+.ledger th,.ledger td{border-bottom-color:#e7dcc0}
+.dueltotal{background:#fef3c7;color:#17263b}.dueltotal b{color:#b45309}
+.legbreak7{color:#5b6b82}.legbreak7 b{color:#b45309}
+/* league + knockout */
+.champ{border-color:#d97706}
+.champpts{font-size:24px;color:#b45309}
+.champscore b{color:#b45309}
+.leagueposter{color:#b45309}
+.leaguegrid8{display:grid;grid-template-columns:1.12fr 1fr;gap:12px}
+.leaguecol8{display:flex;flex-direction:column;gap:10px}
+.league8 td{padding:1.5px 8px;font-size:19px;border-top-color:#e7dcc0}
+.league8 th{color:#7c5a1e;padding:5px 8px}
+.league8 .botcell svg{width:27px;height:38px}
+.botcell small{color:#5b6b82}
+.leaguetable tr.first td{background:rgba(250,204,21,.28)}
+.ptscell{font-size:25px!important;color:#b45309;font-weight:900}
+.matrix8 th,.matrix8 td{padding:2.6px 3px;font-size:14.5px;border-bottom-color:#e7dcc0}
+.matrix8 td.win{color:#15803d}
+.matrix8 .self{color:#d8c49a}
+.kopanel{padding:9px 14px}
+.kogrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.kotie{font-size:14.5px;font-weight:700;padding:3px 0;border-bottom:1px dashed #e7dcc0;white-space:nowrap}
+.kolabel{display:block;font-size:11.5px;font-weight:900;letter-spacing:1px;color:#7c5a1e}
+.kowin{color:#15803d}
+.koarrow{color:#b45309;font-weight:900}
+/* compare + dev */
+.sweepcell{background:#fffdf4;border-color:#d8c49a}
+.sweepcell.pos b{color:#15803d}.sweepcell.neg b{color:#dc2626}
+.sweepcell span{color:#5b6b82}.sweepcell small{color:#334155}
+.sweeptotals{color:#5b6b82}.sweeptotals b{color:#17263b}
+.compare .scoreposter small{color:#5b6b82}
+.vsbots small{color:#5b6b82}
+.feedrow{border-bottom-color:#e7dcc0}
+.devstrip pre,.dev pre{background:#17263b;border-color:#334155;color:#a5f3fc}
+textarea{background:#17263b;color:#a5f3fc;border-color:#334155}
+code{color:#b45309}
+
+/* session 8 fit + contrast pass: light section tints, everything in frame */
+header{gap:12px}
+.logo{font-size:31px}
+.tagline{font-size:14px}
+nav button{padding:6px 9px;font-size:12.5px;white-space:nowrap}
+.seedposter{padding:3px 12px;font-size:13px}
+.seedposter b{font-size:18px}
+section.replay{background:linear-gradient(160deg,#ccfbf1,#f0fdfa 60%,#fef9c3)}
+section.replay .panel{background:rgba(255,255,255,.94);border-color:#5eead4}
+section.league{background:linear-gradient(160deg,#ede9fe,#faf5ff 60%,#fef9c3)}
+section.league .panel,section.league table.leaguetable{background:rgba(255,255,255,.94);border-color:#c4b5fd}
+section.compare{background:linear-gradient(160deg,#ffedd5,#fff7ed 60%,#fef9c3)}
+section.compare .panel,section.compare table.leaguetable{background:rgba(255,255,255,.94);border-color:#fdba74}
+section.dev{background:linear-gradient(160deg,#dbeafe,#eff6ff)}
+/* arena compress: stage + flip + advisor + bottom inside 800px */
+.bot8 .bot7-portrait svg{width:122px;height:171px}
+.botname7{font-size:28px}
+.scoreposter7{font-size:42px}
+.seatlabel{background:rgba(255,253,244,.85);border-radius:6px;padding:1px 6px;display:inline-block}
+.tankv{padding-top:16px}
+.vpip{height:5.5px;width:22px}
+.crate7{padding:8px 18px 9px}
+.shiplabel{margin:0 54px}
+.crate7 .craterow b{font-size:32px}
+.sizepips .pip{height:15px}
+.envbid7{font-size:54px}
+.verdict7{font-size:19px;padding:7px 12px}
+.center7{gap:7px}
+.nextorders{font-size:12.5px}
+.nextorders span{padding:2px 8px}
+.flipbanner{font-size:16px;padding:6px 12px;margin-top:7px}
+.advpanel7{margin-top:7px;padding:6px 14px 7px}
+.adv7{padding:5px 14px 6px}
+.adv7-floor{font-size:18px;white-space:nowrap}
+.adv8-ev{font-size:14.5px}
+.bottom8{margin-top:7px}
+.traj{height:44px}
+.scell{height:21px}
+/* replay compress: fork panel fully in frame, seed/hash >=48px */
+.bigseed{font-size:24px}
+.bigseed b,.bigseed .hash{font-size:48px}
+.replayhead{padding:7px 16px;margin-bottom:8px}
+.rcell{padding:2.5px 1px}
+.rcell b{font-size:14px}
+.rcells{margin-bottom:7px}
+.forkpanel{margin-top:7px;padding:8px 14px}
+.forkposter b{font-size:27px}
+.why .verdict{font-size:15px}
+.whybots svg{width:44px}
+/* league compress: 12 rows + matrix + knockout in frame */
+.champ{padding:6px 16px;margin-bottom:8px}
+.champname{font-size:31px}
+.champscore{font-size:15.5px;white-space:nowrap}
+.league8 td{padding:1px 8px;font-size:18px}
+.league8 .botcell svg{width:24px;height:34px}
+.matrix8 th,.matrix8 td{padding:2.2px 3px;font-size:14px}
+.kotie{font-size:13.5px;padding:2.5px 0}
+.kopanel{padding:8px 14px}
+/* compare: readable on light tint */
+.comparehead .dim{font-size:13px;color:#5b6b82}
+.changedrow{font-size:14px}
+
+/* session 8 fit pass 2: arena bottom strip/trajectory fully in frame */
+nav button{font-size:12px;padding:6px 8px}
+.controls{padding:4px 12px;margin-bottom:6px}
+.bot8 .bot7-portrait svg{width:112px;height:157px}
+.crate7{padding:7px 18px 8px}
+.crate7 .crate-top{font-size:15px}
+.crate7 .sizepips{margin:4px 0}
+.sizepips .pip{height:13px}
+.crate7 .craterow{font-size:18px}
+.crate7 .craterow b{font-size:29px}
+.crate7 .validrule{font-size:14px;margin-top:2px}
+.conveyor{height:14px}
+.env7{padding:5px}
+.envbid7{font-size:46px}
+.env7 .envnote{font-size:13px}
+.verdict7{font-size:18px;padding:6px 12px}
+.nextorders{flex-wrap:nowrap;white-space:nowrap;font-size:12px}
+.nextorders span{padding:2px 7px}
+.flipbanner{font-size:15.5px;padding:5px 12px}
+.adv7-floor{font-size:17px}
+.adv7-top{font-size:14px}
+.traj{height:40px}
+.scell{height:19px;font-size:11px}
+.stripnote{font-size:11.5px}
+.traj8,.strip8{padding:6px 14px 7px}
+
+/* session 8 fit pass 3: replay fork controls + arena score in frame */
+.scoreposter7{font-size:38px}
+.botname7{font-size:26px}
+.rcell{padding:2px 1px}
+.rcell b{font-size:13.5px}
+.rcell span{font-size:12.5px}
+.rcell em{font-size:12.5px}
+.rcells{gap:4px;margin-bottom:6px}
+.forkpanel{padding:7px 14px}
+.forkhead{font-size:16px}
+.forkposter{font-size:18px;margin:2px 0 6px}
+.forkposter b{font-size:25px}
+.forkcontrols button{padding:5px 11px}
+
+/* session 8 shot-gate pass: each screen its own saturated world tint */
+section.replay{background:linear-gradient(160deg,#14b8a6,#0f766e 55%,#134e4a);border-radius:14px}
+section.league{background:linear-gradient(160deg,#8b5cf6,#6d28d9 55%,#4c1d95);border-radius:14px}
+section.compare{background:linear-gradient(160deg,#f97316,#c2410c 55%,#7c2d12);border-radius:14px}
+section.dev{background:linear-gradient(160deg,#3b82f6,#1d4ed8 60%,#172554);border-radius:14px}
+
+section.replay .panel{background:rgba(204,251,241,.97);border-color:#2dd4bf}
+section.replay .rcell{background:#f0fdfa}
+section.league .panel,section.league table.leaguetable{background:rgba(237,233,254,.97);border-color:#a78bfa}
+section.compare .panel,section.compare table.leaguetable{background:rgba(255,237,213,.97);border-color:#fb923c}
+section.compare .sweepcell{background:#fff7ed}
+
+section.replay .panel{background:rgba(153,246,228,.97)}
+section.replay .rcell{background:#ccfbf1}
+section.league{background:linear-gradient(160deg,#7c3aed,#5b21b6 55%,#2e1065)}
+
+/* session 8 fit pass 4: fork Best-flip button inside frame */
+.rcell{padding:1.5px 1px}
+.forkcontrols{gap:6px;font-size:13px}
+.forkcontrols input{width:50px;padding:4px 7px}
+.forkcontrols select{padding:4px 6px}
+.forkcontrols button{padding:5px 10px;font-size:13px}
+.replayhead{padding:6px 16px;margin-bottom:7px}
+
+.forkcontrols{flex-wrap:nowrap;white-space:nowrap}
+.forkcontrols input{width:44px}
+
+.forkcontrols input{width:52px}
+.forkcontrols input::-webkit-inner-spin-button{opacity:0;width:0}

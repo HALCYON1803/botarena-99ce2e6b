@@ -20,11 +20,12 @@ export function duelEvRegret(log, botId, oppId) {
   return total;
 }
 
-// League: 9 bots, every unordered pair (36) x 2 seat orders x 3 seeds
-// = 216 duels, 48 duels per bot. ONE unit everywhere: score (profit
-// points). Ranking is by total score; W/D/L is shown as a record, never
-// converted into a second points currency.
-export const LEAGUE_SEEDS = [11, 42, 2026];
+// League: 12 bots, every unordered pair (66) x 2 seat orders x 6 seeds
+// = 792 duels (47,520 judged orders), 132 duels per bot. Leaderboard
+// columns per the brief: W/D/L, league points (3 per win, 1 per draw,
+// 0 per loss), average score and total score. Ranked by league points,
+// average score breaks ties.
+export const LEAGUE_SEEDS = [11, 42, 77, 101, 2026, 7];
 export function runLeague(bots = BOTS, seeds = LEAGUE_SEEDS) {
   const table = new Map(bots.map((b) => [b.id, { id: b.id, name: b.name, w: 0, d: 0, l: 0, scoreSum: 0, duels: 0 }]));
   const matrix = {};
@@ -43,9 +44,29 @@ export function runLeague(bots = BOTS, seeds = LEAGUE_SEEDS) {
       else { ra.d++; rb.d++; }
     }
   }
-  const rows = [...table.values()].map((r) => ({ ...r, avg: r.scoreSum / r.duels }))
-    .sort((x, y) => y.scoreSum - x.scoreSum || y.w - x.w);
+  const rows = [...table.values()]
+    .map((r) => ({ ...r, pts: 3 * r.w + r.d, avg: r.scoreSum / r.duels }))
+    .sort((x, y) => y.pts - x.pts || y.avg - x.avg);
   return { rows, matrix, seeds, totalDuels, duelsPerBot: rows[0] ? rows[0].duels : 0 };
+}
+
+// Top-8 knockout: league seeds 1-8, quarter 1v8/4v5/2v7/3v6, then semi
+// and final. Every tie is a real duel (2 legs, seats swapped) on its own
+// seed; a draw goes to the higher league seed, shown in the bracket.
+export function runKnockout(rows) {
+  const seeded = rows.slice(0, 8).map((r, i) => ({ ...r, seed: i + 1 }));
+  const tie = (a, b, seed) => {
+    const log = runDuel(botById(a.id), botById(b.id), seed);
+    const winner = log.result === 'A' ? a : log.result === 'B' ? b
+      : (a.seed < b.seed ? a : b);
+    return { a, b, seed, scoreA: log.totalA, scoreB: log.totalB,
+      draw: log.result === 'draw', winner };
+  };
+  const qf = [tie(seeded[0], seeded[7], 9001), tie(seeded[3], seeded[4], 9002),
+    tie(seeded[1], seeded[6], 9003), tie(seeded[2], seeded[5], 9004)];
+  const sf = [tie(qf[0].winner, qf[1].winner, 9101), tie(qf[2].winner, qf[3].winner, 9102)];
+  const final = tie(sf[0].winner, sf[1].winner, 9201);
+  return { seeded, qf, sf, final, champion: final.winner };
 }
 
 // Seed-sweep: Taktik v1, Taktik v2 and Reserve each duel the same rival
