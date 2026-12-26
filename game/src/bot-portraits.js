@@ -123,12 +123,38 @@ export function botPortraitSvg(botId, size = 150) {
   // vector. Overlays are pointer-free shapes above the body, below eyes
   // would need layering inside each body — a soft low-alpha wash keeps
   // faces readable at every size.
-  const shade = `<defs><radialGradient id="key-${botId}" cx="32%" cy="18%" r="85%">`
-    + `<stop offset="0%" stop-color="#fff7dd" stop-opacity=".38"/>`
-    + `<stop offset="55%" stop-color="#fff7dd" stop-opacity="0"/>`
-    + `<stop offset="100%" stop-color="#1a0f05" stop-opacity=".30"/></radialGradient></defs>`
+  // Session 15 painterly pass: the cast was flat vector fills with one
+  // wash. Layered now — cast shadow mass on the shadow side, warm key
+  // specular streaks on head/torso, rim light on the crate side, panel
+  // seams + rivets, arm segment rings, hatch texture in the shadow
+  // mass, and a soft envelope shadow. All low-alpha so eyes/mouth and
+  // the silhouette stay readable at thumb25 and grayscale.
+  const shade = `<defs><radialGradient id="key-${botId}" cx="30%" cy="16%" r="88%">`
+    + `<stop offset="0%" stop-color="#fff7dd" stop-opacity=".42"/>`
+    + `<stop offset="52%" stop-color="#fff7dd" stop-opacity="0"/>`
+    + `<stop offset="100%" stop-color="#1a0f05" stop-opacity=".34"/></radialGradient>`
+    + `<linearGradient id="mass-${botId}" x1="0" y1="0" x2="1" y2="0">`
+    + `<stop offset="58%" stop-color="#120a04" stop-opacity="0"/>`
+    + `<stop offset="100%" stop-color="#120a04" stop-opacity=".38"/></linearGradient></defs>`
     + `<rect x="6" y="0" width="114" height="168" fill="url(#key-${botId})"/>`
-    + `<path d="M96 30 q14 40 4 96" fill="none" stroke="${p.trim}" stroke-width="5" stroke-linecap="round" opacity=".55"/>`
+    + `<rect x="6" y="0" width="114" height="168" fill="url(#mass-${botId})"/>`
+    // specular streaks: head dome + torso shoulder, key light upper-left
+    + `<path d="M36 34 q10 -9 24 -8" fill="none" stroke="rgba(255,250,230,.75)" stroke-width="5" stroke-linecap="round"/>`
+    + `<path d="M40 92 q8 -5 18 -4" fill="none" stroke="rgba(255,250,230,.5)" stroke-width="4" stroke-linecap="round"/>`
+    // face plate shadow under the eyes + cheek masses
+    + `<ellipse cx="60" cy="66" rx="26" ry="13" fill="rgba(10,6,20,.20)"/>`
+    + `<ellipse cx="38" cy="62" rx="7" ry="5" fill="rgba(255,160,140,.35)"/>`
+    + `<ellipse cx="82" cy="62" rx="7" ry="5" fill="rgba(255,160,140,.22)"/>`
+    // panel seams + rivets on the torso
+    + `<path d="M36 96 h48 M38 118 h44" stroke="rgba(0,0,0,.30)" stroke-width="2.2"/>`
+    + `<circle cx="40" cy="92" r="2.2" fill="rgba(255,255,255,.55)"/><circle cx="80" cy="92" r="2.2" fill="rgba(255,255,255,.4)"/>`
+    + `<circle cx="40" cy="128" r="2.2" fill="rgba(0,0,0,.4)"/><circle cx="80" cy="128" r="2.2" fill="rgba(0,0,0,.45)"/>`
+    // arm segment rings (raised bidding arm + resting arm)
+    + `<path d="M94 78 l9 5 M99 64 l9 4" stroke="rgba(0,0,0,.35)" stroke-width="3" stroke-linecap="round"/>`
+    + `<path d="M26 108 l9 4 M22 122 l9 4" stroke="rgba(0,0,0,.30)" stroke-width="3" stroke-linecap="round"/>`
+    // rim light on the crate side + hatch in the shadow mass
+    + `<path d="M96 30 q14 40 4 96" fill="none" stroke="${p.trim}" stroke-width="5" stroke-linecap="round" opacity=".6"/>`
+    + `<path d="M88 104 l10 6 M86 114 l10 6 M86 124 l9 5" stroke="rgba(0,0,0,.30)" stroke-width="2.2" stroke-linecap="round"/>`
     + `<path d="M24 118 l14 8 M22 128 l14 8 M24 138 l12 7" stroke="rgba(0,0,0,.28)" stroke-width="2.4" stroke-linecap="round"/>`;
   return `<svg viewBox="0 0 126 176" width="${size}" height="${Math.round(size * 1.4)}" role="img" aria-label="${botId}">`
     + `<ellipse cx="60" cy="170" rx="46" ry="6" fill="rgba(0,0,0,.5)"/>`

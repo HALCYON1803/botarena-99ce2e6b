@@ -1284,3 +1284,13 @@ section.compare{padding-top:8px}
 .why .crate.small{padding:6px 12px}
 .why{padding-top:8px;padding-bottom:8px}
 .legbreak7{padding-bottom:2px}
+/* session 15: seat label pill sat on the bot name (SEAT 2 over the
+   top of "Taktik v2"). The head is a column: label, name, score —
+   give each its own breathing room and keep the name clear of the
+   capacity tank on the outer edge. */
+.bot7-head{gap:5px}
+.seatlabel{margin-bottom:3px;line-height:1.25}
+.botname7{line-height:1.18;padding-top:1px}
+.bot8.seat2 .botname7{padding-right:4px}
+.bot8.seat1 .botname7{padding-left:2px}
+.scoreposter7{margin-top:4px}
