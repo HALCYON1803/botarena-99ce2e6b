@@ -1507,3 +1507,32 @@ section.arena .controls{margin-bottom:3px}
 .stamp{right:8px;bottom:6px;font-size:11px;padding:2px 6px;opacity:.92}
 .envelopes{grid-template-columns:1fr 52px 1fr;gap:6px}
 .vs{font-size:26px}
+/* ===== session 18: posterize shot 3 league =====
+   Gap vs fresh Feed (brew90 BIDGLASS league: colour-block matrix,
+   big pts): our 792-duel table was richer but read as dense text —
+   19px portraits, 13.5px matrix, knockout text rows. Fix by scale:
+   portraits 19->27px, PTS 25->29px, matrix 13.5->15px heat cells,
+   knockout pictured cards. Funded by champ band + note compression. */
+.champ{padding:4px 16px;margin-bottom:6px}
+.champ svg{width:44px;height:auto}
+.champname{font-size:30px;line-height:1.05}
+.league8 td{font-size:18px;padding:0.5px 7px}
+.league8 .botcell svg{width:27px;height:38px}
+.league8 .botcell{font-size:19px;line-height:1.08}
+.league8 .botcell small{font-size:11.5px}
+.ptscell{font-size:29px!important}
+.matrix8 th,.matrix8 td{font-size:15px;padding:1.7px 3px;border-bottom:2px solid rgba(255,255,255,.85)}
+.matrix8 td{font-weight:800;border-radius:3px}
+.matrix8 th{font-size:13px}
+.ptsnote9{font-size:13.5px;padding:6px 14px;line-height:1.32}
+.kopanel{padding:7px 14px 8px}
+.kogrid{gap:5px 14px}
+.kotie18{display:flex;align-items:center;gap:8px;padding:3px 8px;border-radius:9px;
+ background:rgba(255,253,244,.92);border:1.5px solid #e7dcc0;white-space:nowrap}
+.kotie18 svg{width:24px;height:34px;flex:none}
+.kolabel18{display:flex;flex-direction:column;font-weight:900;font-size:13px;color:#7c5a1e;line-height:1.1;flex:none}
+.kolabel18 small{font-size:10px;font-weight:700;color:#a08c5a}
+.koscore18{display:flex;flex-direction:column;line-height:1.08;min-width:0}
+.koscore18 b{font-size:21px;color:#292524}
+.koscore18 small{font-size:11px;font-weight:700;color:#78716c;overflow:hidden;text-overflow:ellipsis}
+.kowinner18{margin-left:auto;font-weight:900;font-size:14.5px;color:#15803d;flex:none}

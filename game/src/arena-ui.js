@@ -316,10 +316,13 @@ function leagueScreen() {
   const waageRank = rows.indexOf(waage) + 1, margeRank = rows.indexOf(marge) + 1;
   const ko = runKnockout(rows);
   const short = { sprint: 'Spr', marge: 'Mar', 'taktik-v1': 'Tkv1', 'taktik-v2': 'Tkv2', 'zufall-fix': 'Zuf', geizhals: 'Gei', waage: 'Waa', endspurt: 'End', reserve: 'Res', orakel: 'Ora', spiegel: 'Spi', blitz: 'Bli' };
-  const tie = (t, label) => `<div class="kotie"><span class="kolabel">${label} · seed ${t.seed}</span>
-    <b class="${t.winner.id === t.a.id ? 'kowin' : ''}">#${t.a.seed} ${t.a.name} ${t.scoreA}</b> –
-    <b class="${t.winner.id === t.b.id ? 'kowin' : ''}">${t.scoreB} #${t.b.seed} ${t.b.name}</b>
-    <span class="koarrow">→ ${t.winner.name}${t.draw ? ' (draw, higher seed)' : ''}</span></div>`;
+  // Session 18 posterize: each knockout tie is a pictured card — winner
+  // portrait + score poster, loser dimmed — not a dense text row.
+  const tie = (t, label) => `<div class="kotie18">
+    <span class="kolabel18">${label}<small>seed ${t.seed}</small></span>
+    ${botPortraitSvg(t.winner.id, 30)}
+    <span class="koscore18"><b>${t.scoreA}–${t.scoreB}</b><small>#${t.a.seed} ${t.a.name} vs #${t.b.seed} ${t.b.name}</small></span>
+    <span class="kowinner18">→ ${t.winner.name}${t.draw ? ' (draw, seed)' : ''}</span></div>`;
   return `<section class="league">
    <div class="champ panel">${botPortraitSvg(champ.id, 56)}<div><div class="ptitle">LEAGUE CHAMPION · league points 3/1/0, avg breaks ties</div>
      <div class="champname" style="color:${botById(champ.id).color}">${champ.name} <span class="champpts">${champ.pts} pts</span></div>
@@ -338,8 +341,13 @@ function leagueScreen() {
    <div class="leaguecol8">
    <div class="panel"><div class="ptitle">HEAD-TO-HEAD · duel wins of 12 (draw = ½) · 144 cells pictured</div>
    <table class="matrix matrix8"><tr><th></th>${BOTS.map((b) => `<th title="${b.name}">${short[b.id]}</th>`).join('')}</tr>
-   ${BOTS.map((a) => `<tr><th style="color:${a.color}">${short[a.id]}</th>${BOTS.map((b) => a.id === b.id
-     ? '<td class="self">·</td>' : `<td class="${(matrix[a.id + '>' + b.id] || 0) > LEAGUE_SEEDS.length ? 'win' : ''}">${(matrix[a.id + '>' + b.id] || 0).toFixed(1).replace('.0', '')}</td>`).join('')}</tr>`).join('')}
+   ${BOTS.map((a) => `<tr><th style="color:${a.color}">${short[a.id]}</th>${BOTS.map((b) => { if (a.id === b.id) return '<td class="self">·</td>';
+     const v = matrix[a.id + '>' + b.id] || 0;
+     // Heat cell: green depth = duel wins of 12, red depth = losses —
+     // the matrix reads as a colour field at thumbnail, numbers on top.
+     const heat = v > 6 ? `background:rgba(22,163,74,${(0.14 + (v - 6) * 0.11).toFixed(2)})`
+       : v < 6 ? `background:rgba(220,38,38,${(0.10 + (6 - v) * 0.09).toFixed(2)})` : 'background:rgba(120,113,108,.18)';
+     return `<td class="${v > LEAGUE_SEEDS.length ? 'win' : ''}" style="${heat}">${v.toFixed(1).replace('.0', '')}</td>`; }).join('')}</tr>`).join('')}
    </table><div class="dim">each pair: ${LEAGUE_SEEDS.length} seeds × 2 seat orders = ${LEAGUE_SEEDS.length * 2} duels · row+column pair sums to 12</div></div>
    <div class="panel kopanel"><div class="ptitle">TOP-8 KNOCKOUT · real duels, seeds shown · 🏆 ${ko.champion.name}</div>
    <div class="kogrid">
