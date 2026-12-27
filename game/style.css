@@ -1431,3 +1431,79 @@ section.arena .controls select,section.arena .controls input,section.arena .cont
 .crate10 .shiplabel{margin:0 26px}
 .bot8 .bot7-portrait svg{width:194px;height:272px}
 .strip12 .scell{height:25px}
+
+/* ===== session 17: ONE LAW SCENE (shot 1) =====
+   Fresh Feed 27/12 anchors (ibnuas LAST TRUCK, silvax SCARLEDGER):
+   one giant law scene owns shot 1, poster numbers inside it. Ours
+   still read as stacked bands and the seat pill sat on the bot name.
+   Restructure the heaviest structure only: cast 194x272 -> 222x311
+   (34% -> 39% of frame height), crate + sealed bids scale with it,
+   head name/score get separate lanes with zero overlap, and the
+   ruler/flip/advisor/strip bands compress to fund the stage.
+   Engine, staging and every printed number unchanged:
+   69-60, fork 63-65, compare +193, sweep +616. */
+.stage7{grid-template-columns:330px 1fr 330px;gap:8px}
+.bot8{padding:2px 6px;gap:7px}
+.bot7-head{gap:10px;align-items:flex-start}
+.bot7-id{flex:1 1 auto;min-width:0}
+.seatlabel{display:inline-block;font-size:10.5px;margin-bottom:2px}
+.botname7{font-size:27px;line-height:1.12}
+.scoreposter7{font-size:38px;padding:2px 12px 4px;margin-left:auto}
+.bot8.seat2 .scoreposter7{margin-left:0;margin-right:auto}
+.bot8 .bot7-portrait svg{width:222px;height:311px}
+.tankv{width:64px;padding-top:8px}
+.vpip{height:9.4px;width:29px}
+.tankv b{font-size:29px}
+/* crate + bids grow with the cast: the law object, not a sign */
+.center7{gap:10px}
+.crate11{margin:24px 42px 0 2px}
+.crate10{padding:12px 22px 13px}
+.crate10 .shiplabel{margin:0 30px;padding:9px 16px 10px}
+.crate-top{font-size:15px}
+.crate-top .pip{width:22px;height:12px}
+.craterow{font-size:23px;gap:24px}
+.craterow b{font-size:42px}
+.conveyor{height:18px}
+.env7{padding:6px 8px 7px}
+.envlabel{font-size:14px}
+.envbid7{font-size:62px}
+.envnote{font-size:16px}
+.vs{font-size:30px}
+/* warehouse reads as one room behind the duel, not side slivers */
+.rackback{left:270px;right:270px;top:30px;height:300px;opacity:.8}
+.rackleft,.rackright{width:150px;height:460px}
+.lamp{width:300px;height:240px}
+.floor{height:50%}
+/* fund the stage: ruler/flip/advisor/strip compress, numbers stay */
+.ruler{margin-top:5px;padding:5px 16px 6px}
+.rscale{height:66px}
+.rzone{top:23px;height:28px}
+.rtick{top:23px;height:28px}
+.rnum{top:39px}
+.rbound{top:19px;height:36px}
+.rshadow.seat1{top:26px}.rshadow.seat2{top:35px}
+.rmarker b{font-size:26px}
+.rmarker.rbot{top:46px}
+.rfloor.seat2{top:47px}
+.flipbanner{margin-top:5px;font-size:14px;padding:3px 14px}
+.advpanel7{margin-top:5px;padding:3px 14px}
+.adv7{font-size:13px;padding:2px 12px}
+.strip12{margin-top:5px;padding:5px 16px 6px}
+.strip12 .striprow{margin:2px 0}
+.strip12 .scell{height:21px;font-size:13px}
+.strip12 .stripnote{margin-top:3px;font-size:12.5px}
+header{padding-bottom:4px}
+section.arena .controls{margin-bottom:3px}
+/* session 17 fit (parent-eye on first render): seat pill sat on the
+   name, "Taktik v2" ran under the tank, crate size pips overflowed
+   the shipping label and the stamp covered the cost digit. */
+.bot7-id{line-height:1.15}
+.seatlabel{margin-bottom:4px}
+.botname7{font-size:25px;letter-spacing:-.5px;margin-top:1px}
+.crate-top{font-size:13.5px;letter-spacing:.5px}
+.crate-top .pip{width:16px;height:11px}
+.crate10 .shiplabel{margin:0 16px}
+.craterow{gap:18px}
+.stamp{right:8px;bottom:6px;font-size:11px;padding:2px 6px;opacity:.92}
+.envelopes{grid-template-columns:1fr 52px 1fr;gap:6px}
+.vs{font-size:26px}
